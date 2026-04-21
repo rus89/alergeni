@@ -114,3 +114,48 @@ Largest files that may need attention:
 - `v1.0.0+1` — initial stable release (per-resource error tracking)
 - `v1.0.0+2` — build number bump
 - `v1.1.0` — production readiness release (points to commit 861aa85, version 1.1.0+3)
+
+## 2026-04-21: Next-sprint handoff (tester feedback)
+
+### Current state
+
+- Version `1.1.1+6` on `main` (commit `894f476`). Tree clean.
+- App is in **Closed Testing** on Google Play, **waiting for production approval**. Do not land risky work while review is pending.
+- Last sprint (2026-04-20) shipped: privacy policy + rate-app entries in Settings, `in_app_review` wired via `external_actions.dart`, fix so explicit rate action opens Play Store listing directly for sideloaded APKs.
+
+### Tester-feedback sprint backlog (priority order, Milan-confirmed 2026-04-20)
+
+Source: `docs/test/com.serbiaOpenData.udahni_feedback.pdf`. Mirrored in auto-memory at
+`project_tester_sprint_backlog.md`.
+
+1. **User feedback collection** — in-app way for users to send feedback (likely `mailto:` intent from Settings, matching the `external_actions.dart` pattern we just used for privacy/rate).
+2. **Map performance** — parallelise the 29 sequential per-location fetches in `MapViewModel`.
+3. **Dark mode** — re-prioritised despite earlier scope-out in the 2026-04-02 design spec.
+4. **Accessibility** — screen-reader labels, contrast, larger-touch-target audit.
+5. **Push notifications** — re-prioritised despite earlier scope-out.
+
+**Compatibility testing** — resolved 2026-04-21: use **Firebase Test Lab** (runs the built APK/IPA against a device matrix in Google's cloud; supports Robo tests without any test code, plus instrumented tests). No Firebase SDK integration required — Test Lab consumes the build artefact directly. Milan has already tried it; treat this as "formalise into the workflow" rather than "evaluate from scratch".
+
+### Tradeoffs to resolve before planning
+
+- **Item 1 scope.** `mailto:` is the simplest option and fits the `external_actions.dart` +
+  `url_launcher` pattern. Open question: pre-fill subject and body with app version + device
+  info so triage doesn't require follow-up? Or keep scope to a plain mailto and move on?
+- **Item 2 trap.** `PollenApiService` already has a batch-fetch path with a three-strategy
+  fallback (`id__in=`, repeated `id=`, chunked groups of 6). **Before** we `Future.wait` 29
+  parallel requests through retry/backoff against a non-TLS server, verify whether
+  `MapViewModel` can use the existing batch endpoint. Bounded concurrency (5–6 in-flight) is
+  the fallback, not the first approach.
+- **Item 3 vs item 5 sizing.** Dark mode is the biggest design lift; push is the biggest
+  infrastructure lift (Firebase/APNs, permissions, server trigger for daily alerts). Items 1,
+  2, 4 can ship incrementally — one option is to bundle 1+2+4 in one sprint and give 3 and 5
+  each their own sprint. Decision pending.
+- **Firebase SDK timing.** Decision 2026-04-21: **defer** Firebase SDK integration (Crashlytics, Performance, Analytics, FCM) until after Play Store production approval lands. Rationale: SDK adds launch-time network calls and requires Play Store data-safety disclosure updates — not worth perturbing a pending review. When push (item 5) becomes its own sprint, FCM comes with the SDK addition for free, so bundle them.
+
+### What to do next session
+
+1. Read this entry.
+2. Read `project_tester_sprint_backlog.md` to confirm ordering still holds.
+3. Ask Milan which item to plan first and resolve the open tradeoffs above for that item
+   before writing code.
+4. Do **not** resurface multilingual (see auto-memory `feedback_multilingual_silence.md`).
