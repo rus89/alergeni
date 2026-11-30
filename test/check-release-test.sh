@@ -15,7 +15,8 @@ fail() {
 
 assert_rejected() {
   local version=$1 commit=$2 message=$3 output
-  if output=$(ruby "$SCRIPT_PATH" "$version" "$commit" 2>&1); then
+  shift 3
+  if output=$(ruby "$SCRIPT_PATH" "$version" "$commit" "$@" 2>&1); then
     fail "accepted $version at $commit"
   fi
   [[ "$output" == *"$message"* ]] || fail "expected '$message': $output"
@@ -25,6 +26,7 @@ git init -q "$TEST_DIRECTORY"
 cd "$TEST_DIRECTORY"
 git config user.name 'Release check test'
 git config user.email 'release-check@example.invalid'
+git config tag.gpgSign false
 
 notes=fastlane/metadata/android/sr/changelogs
 mkdir -p "$notes"
@@ -58,4 +60,34 @@ assert_rejected 1.2.5+9 HEAD "Missing changelog $notes/9.txt"
 
 output=$(ruby "$SCRIPT_PATH" 1.2.3+7 "$release_commit") || fail "valid release rejected: $output"
 [[ "$output" == *"$release_commit"* && "$output" == *"$notes/7.txt"* ]] || fail "missing verification details: $output"
+
+git tag v1.2.3+7 "$release_commit"
+assert_rejected 1.2.3+7 refs/tags/v1.2.3+7 'Checkout HEAD does not match release commit' --checkout
+git checkout -q --detach "$release_commit"
+output=$(ruby "$SCRIPT_PATH" 1.2.3+7 refs/tags/v1.2.3+7 --checkout --expected-commit "$release_commit") || fail "clean tagged checkout rejected: $output"
+[[ "$output" == *"$release_commit"* ]] || fail "missing checked commit: $output"
+
+git branch v1.2.4+8
+assert_rejected 1.2.4+8 refs/tags/v1.2.4+8 'Cannot resolve release commit' --checkout
+assert_rejected 1.2.3+7 refs/tags/v1.2.3+7 'Release commit changed' --checkout --expected-commit "$incomplete_commit"
+
+printf 'version: 1.2.4+8\n' > pubspec.yaml
+assert_rejected 1.2.3+7 refs/tags/v1.2.3+7 'Release checkout has uncommitted or untracked changes' --checkout
+git add -- pubspec.yaml
+assert_rejected 1.2.3+7 refs/tags/v1.2.3+7 'Release checkout has uncommitted or untracked changes' --checkout
+git restore --staged --worktree -- pubspec.yaml
+printf 'uncommitted source\n' > source.txt
+assert_rejected 1.2.3+7 refs/tags/v1.2.3+7 'Release checkout has uncommitted or untracked changes' --checkout
+rm source.txt
+
+printf '/build/\n/android/key.properties\n' >> .git/info/exclude
+mkdir -p build android
+printf 'local artifact\n' > build/app-release.aab
+printf 'local signing configuration\n' > android/key.properties
+output=$(ruby "$SCRIPT_PATH" 1.2.3+7 refs/tags/v1.2.3+7 --checkout --expected-commit "$release_commit") || fail "ignored release files rejected: $output"
+
+git tag -f v1.2.3+7 "$incomplete_commit" >/dev/null
+assert_rejected 1.2.3+7 refs/tags/v1.2.3+7 'Release commit changed' --checkout --expected-commit "$release_commit"
+
 printf 'PASS committed release version and Serbian changelog verification\n'
+printf 'PASS tagged checkout identity, clean source, and pinned release commit verification\n'

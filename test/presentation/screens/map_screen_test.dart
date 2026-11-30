@@ -55,6 +55,32 @@ Future<void> _openMap(
 }
 
 void main() {
+  testWidgets('station summary loading fits a narrow screen at 200% text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final home = HomeViewModel(pollenRepository: FakePollenRepository());
+    addTearDown(home.dispose);
+    final repository = _MapRepository()
+      ..locationsResult = [makeLocations(name: 'Čačak')];
+    await _openMap(tester, repository, home);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Stanice'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Čačak'));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.text('Učitavanje sažetka za stanicu...'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('prioritizes the preferred station and current map viewport', (
     tester,
   ) async {

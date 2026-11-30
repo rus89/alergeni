@@ -599,7 +599,9 @@ class _LocationInfoSheetState extends State<_LocationInfoSheet> {
                           child: CircularProgressIndicator(strokeWidth: 2.2),
                         ),
                         SizedBox(width: 10),
-                        Text('Učitavanje sažetka za stanicu...'),
+                        Expanded(
+                          child: Text('Učitavanje sažetka za stanicu...'),
+                        ),
                       ],
                     ),
                   );

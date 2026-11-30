@@ -53,11 +53,13 @@ export GOOGLE_APPLICATION_CREDENTIALS="$HOME/.config/gcloud-udahni/application_d
 bundle exec fastlane android production_status
 ```
 
-After the release checks pass, use the Production lane to build, sign, and submit the update for a full rollout:
+After the release checks pass and the intended release tag exists, check out that exact tagged commit. Use the Production lane with an explicit version to build, sign, and submit the update for a full rollout:
 
 ```bash
-bundle exec fastlane android production
+bundle exec fastlane android production version:1.2.3+8
 ```
+
+The lane requires `refs/tags/v1.2.3+8` to resolve to the current checkout, with the matching committed version and nonempty Serbian changelog. Tracked changes and nonignored untracked files stop the lane before building. Ignored signing configuration and build outputs are allowed. The lane records the starting commit and checks the tag, checkout, and clean source again after the build, before uploading to Play. If either verification fails, the lane stops.
 
 Use `production_status` to follow the release through Google Play review and publication.
 
@@ -77,4 +79,5 @@ Done in Google Play Console, not in the repo:
 ## Before uploading
 
 - Run `flutter analyze` and `flutter test`.
+- Check the release guards with `bash test/check-release-test.sh` and `bundle exec ruby test/production-lane-test.rb`. The Fastlane test uses temporary Git repositories and replaces signing and upload actions.
 - Install and test a release build locally: `flutter run --release` or install the AAB on a device via internal testing.
