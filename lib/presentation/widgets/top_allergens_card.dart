@@ -88,7 +88,7 @@ class TopAllergensCard extends StatelessWidget {
             Align(
               alignment: Alignment.centerRight,
               child: Text(
-                'Koncentracija (µg/m³)',
+                'Koncentracija (zrna/m³)',
                 style: Theme.of(
                   context,
                 ).textTheme.bodySmall?.copyWith(color: Colors.grey),
@@ -142,9 +142,7 @@ class _TopAllergenRow extends StatelessWidget {
           ? BoxDecoration(
               color: item.color.withAlpha(20),
               borderRadius: BorderRadius.circular(8),
-              border: Border(
-                left: BorderSide(color: item.color, width: 3),
-              ),
+              border: Border(left: BorderSide(color: item.color, width: 3)),
             )
           : null,
       child: Column(

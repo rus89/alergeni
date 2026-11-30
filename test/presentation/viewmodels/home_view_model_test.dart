@@ -1,12 +1,16 @@
 // ABOUTME: Tests for HomeViewModel state management, data loading, and severity logic.
 // ABOUTME: Covers location selection, fallback strategy, severity counts, typeDataMap, and errors.
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:udahni/core/errors/app_error.dart';
 import 'package:udahni/data/models/allergen.dart';
 import 'package:udahni/data/models/concentrations.dart';
+import 'package:udahni/data/models/paginated_response.dart';
+import 'package:udahni/data/models/pollens.dart';
 import 'package:udahni/data/models/site.dart';
 import 'package:udahni/presentation/viewmodels/home_view_model.dart';
 
@@ -96,6 +100,139 @@ void main() {
       await vm.fetchLocations();
       expect(vm.selectedLocation, isNull);
     });
+  });
+
+  group('station data', () {
+    test('clears the previous station and ignores its late results', () async {
+      final firstStation = makeLocations(id: 1);
+      final secondStation = makeLocations(id: 2);
+      final firstReading = makePaginatedResponse(
+        results: [
+          makePollens(concentrationIds: [1]),
+        ],
+      );
+      final repo = _DeferredStationRepository()
+        ..locationsResult = [firstStation, secondStation]
+        ..pollensByLocationAndDateResult = firstReading
+        ..concentrationsByIdsResult = [makeConcentrations(value: 60)]
+        ..sitesResult = [makeSite()];
+      final model = HomeViewModel(pollenRepository: repo);
+      await model.loadInitialData();
+      expect(model.highCount, 1);
+
+      final firstPollens = Completer<PaginatedResponse<Pollens>>();
+      final firstSites = Completer<List<Site>>();
+      repo.pollensByStation[1] = firstPollens.future;
+      repo.sitesByStation[1] = firstSites.future;
+      final previousLoad = model.fetchPollenData();
+
+      final secondPollens = Completer<PaginatedResponse<Pollens>>();
+      final secondSites = Completer<List<Site>>();
+      repo.pollensByStation[2] = secondPollens.future;
+      repo.sitesByStation[2] = secondSites.future;
+      model.selectLocation(secondStation);
+      expect(model.selectedLocation, secondStation);
+      expect(model.selectedDate, isNull);
+      expect(model.concentrations, isNull);
+      expect(model.siteData, isNull);
+      expect(model.highCount, 0);
+
+      firstPollens.complete(firstReading);
+      firstSites.complete([makeSite()]);
+      await previousLoad;
+      expect(model.isLoadingPollenData, isTrue);
+      expect(model.selectedDate, isNull);
+      expect(model.concentrations, isNull);
+      expect(model.siteData, isNull);
+
+      repo.concentrationsByIdsResult = [
+        makeConcentrations(id: 2, pollenId: 2, value: 5),
+      ];
+      secondPollens.complete(
+        makePaginatedResponse(
+          results: [
+            makePollens(
+              id: 2,
+              locationId: 2,
+              date: DateTime(2026, 4, 2),
+              concentrationIds: [2],
+            ),
+          ],
+        ),
+      );
+      secondSites.complete([makeSite(locationId: 2)]);
+      await Future<void>.delayed(Duration.zero);
+      expect(model.selectedDate, '02.04.2026.');
+      expect(model.concentrations?.single.value, 5);
+      expect(model.siteData?.single.locationId, 2);
+      expect(model.isLoadingPollenData, isFalse);
+    });
+
+    test('ignores late responses after switching back to a station', () async {
+      final firstStation = makeLocations(id: 1);
+      final secondStation = makeLocations(id: 2);
+      final firstPollens = Completer<PaginatedResponse<Pollens>>();
+      final firstSites = Completer<List<Site>>();
+      final repo = _DeferredStationRepository()
+        ..locationsResult = [firstStation, secondStation];
+      repo.pollensByStation[1] = firstPollens.future;
+      repo.sitesByStation[1] = firstSites.future;
+      final model = HomeViewModel(pollenRepository: repo);
+
+      await model.fetchLocations();
+      final previousLoad = model.fetchPollenData();
+      model.selectLocation(secondStation);
+      repo.pollensByStation.clear();
+      repo.sitesByStation.clear();
+      repo.pollensByLocationAndDateResult = makePaginatedResponse(
+        results: [
+          makePollens(concentrationIds: [1]),
+        ],
+      );
+      repo.concentrationsByIdsResult = [makeConcentrations(value: 10)];
+      repo.sitesResult = [makeSite(week: 24)];
+      model.selectLocation(firstStation);
+      await Future<void>.delayed(Duration.zero);
+
+      firstPollens.completeError(const NoInternetError());
+      firstSites.complete([makeSite(week: 23)]);
+      await previousLoad;
+      expect(model.error, isNull);
+      expect(model.concentrations?.single.value, 10);
+      expect(model.siteData?.single.week, 24);
+    });
+
+    test(
+      'uses only records belonging to the requested station and reading',
+      () async {
+        fakeRepo.locationsResult = [makeLocations(id: 1)];
+        fakeRepo.pollensByLocationAndDateResult = makePaginatedResponse(
+          results: [
+            makePollens(locationId: 2, concentrationIds: [2]),
+          ],
+        );
+        fakeRepo.recentPollensByLocationResult = makePaginatedResponse(
+          results: [
+            makePollens(locationId: 2, date: DateTime(2026, 4, 3)),
+            makePollens(id: 3, concentrationIds: [1, 2]),
+          ],
+        );
+        fakeRepo.concentrationsByIdsResult = [
+          makeConcentrations(id: 1, pollenId: 3, value: 5),
+          makeConcentrations(id: 2, pollenId: 1, value: 60),
+        ];
+        fakeRepo.sitesResult = [
+          makeSite(locationId: 2),
+          makeSite(locationId: 1),
+        ];
+
+        await vm.loadInitialData();
+
+        expect(vm.concentrations?.single.value, 5);
+        expect(vm.siteData?.single.locationId, 1);
+        expect(vm.selectedDate, '01.04.2026.');
+      },
+    );
   });
 
   // ------------------------------------------------------------------
@@ -572,4 +709,25 @@ void main() {
       expect(vm2.selectedLocation?.id, 2);
     });
   });
+}
+
+class _DeferredStationRepository extends FakePollenRepository {
+  final pollensByStation = <int, Future<PaginatedResponse<Pollens>>>{};
+  final sitesByStation = <int, Future<List<Site>>>{};
+
+  @override
+  Future<PaginatedResponse<Pollens>> fetchPollensByLocationAndDate(
+    int locationId,
+    String date, {
+    int page = 1,
+  }) {
+    return pollensByStation[locationId] ??
+        super.fetchPollensByLocationAndDate(locationId, date, page: page);
+  }
+
+  @override
+  Future<List<Site>> fetchSites({required int locationId}) {
+    return sitesByStation[locationId] ??
+        super.fetchSites(locationId: locationId);
+  }
 }

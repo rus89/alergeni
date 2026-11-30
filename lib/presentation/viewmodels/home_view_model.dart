@@ -37,6 +37,7 @@ class HomeViewModel extends ChangeNotifier {
   String? selectedDate;
   bool _hasShownOffSeasonMessage = false;
   DateTime? _pollenDate;
+  int _pollenRequestId = 0;
 
   int _lowCount = 0;
   int _mediumCount = 0;
@@ -111,15 +112,12 @@ class HomeViewModel extends ChangeNotifier {
       preferredLocationId ??= await _readSavedLocationId();
 
       _locations = locations;
-      if (locations.isEmpty) {
-        _selectedLocation = null;
-      } else if (preferredLocationId == null) {
-        _selectedLocation = locations.first;
-      } else {
-        _selectedLocation =
-            _findLocationById(locations, preferredLocationId) ??
-            locations.first;
-      }
+      final preferredLocation = preferredLocationId == null
+          ? null
+          : _findLocationById(locations, preferredLocationId);
+      _setSelectedLocation(
+        preferredLocation ?? (locations.isEmpty ? null : locations.first),
+      );
 
       if (_selectedLocation != null) {
         unawaited(_saveSelectedLocationId(_selectedLocation!.id));
@@ -199,56 +197,63 @@ class HomeViewModel extends ChangeNotifier {
   }
 
   //--------------------------------------------------------------------------
-  Future<void> fetchSiteData() async {
-    if (_selectedLocation == null) return;
-
+  Future<void> _fetchSiteData(int locationId, int requestId) async {
+    List<Site>? siteData;
     try {
-      final siteData = await _pollenRepository.fetchSites(
-        locationId: _selectedLocation!.id,
-      );
-      _siteData = siteData;
-      notifyListeners();
-    } catch (e) {
-      _siteData = null;
-      notifyListeners();
+      final sites = await _pollenRepository.fetchSites(locationId: locationId);
+      siteData = sites.where((site) => site.locationId == locationId).toList();
+    } catch (_) {
+      siteData = null;
     }
+    if (requestId != _pollenRequestId) return;
+
+    _siteData = siteData;
+    notifyListeners();
   }
 
   //--------------------------------------------------------------------------
   Future<void> fetchPollenData() async {
-    if (_selectedLocation == null) return;
+    final locationId = _selectedLocation?.id;
+    if (locationId == null) return;
+    final requestId = ++_pollenRequestId;
 
+    _isLoadingPollenData = true;
+    _pollenDataError = null;
+    notifyListeners();
     try {
-      _isLoadingPollenData = true;
-      _pollenDataError = null;
-      notifyListeners();
-
-      await Future.wait([fetchPollenConcentrationData(), fetchSiteData()]);
-
-      _isLoadingPollenData = false;
-      notifyListeners();
+      await Future.wait([
+        _fetchPollenConcentrationData(locationId, requestId),
+        _fetchSiteData(locationId, requestId),
+      ]);
     } catch (e) {
-      _pollenDataError = e is AppError ? e : AppError.fromException(e);
-      _isLoadingPollenData = false;
-      notifyListeners();
+      if (requestId == _pollenRequestId) {
+        _pollenDataError = e is AppError ? e : AppError.fromException(e);
+      }
+    } finally {
+      if (requestId == _pollenRequestId) {
+        _isLoadingPollenData = false;
+        notifyListeners();
+      }
     }
   }
 
   //--------------------------------------------------------------------------
-  Future<void> fetchPollenConcentrationData() async {
-    final today = DateTime.now();
-    final locationId = _selectedLocation!.id;
+  Future<void> _fetchPollenConcentrationData(
+    int locationId,
+    int requestId,
+  ) async {
     final snapshot = await _fetchPreferredSnapshotForLocation(
       locationId: locationId,
-      today: today,
+      today: DateTime.now(),
     );
+    if (requestId != _pollenRequestId) return;
 
-    _updateSeverityCounts(snapshot?.concentrations ?? const []);
     if (snapshot == null) {
       _clearSelectedPollenState();
       return;
     }
 
+    _updateSeverityCounts(snapshot.concentrations);
     _updateSelectedPollenState(
       pollen: snapshot.pollen,
       concentrations: snapshot.concentrations,
@@ -266,6 +271,7 @@ class HomeViewModel extends ChangeNotifier {
     );
     final todaySnapshot = await _selectLatestMeasuredSnapshot(
       todayResponse.results,
+      locationId,
     );
     if (todaySnapshot != null) return todaySnapshot;
 
@@ -289,6 +295,7 @@ class HomeViewModel extends ChangeNotifier {
       );
       final snapshot = await _selectLatestMeasuredSnapshot(
         response.results,
+        locationId,
       );
       if (snapshot != null) return snapshot;
 
@@ -303,18 +310,21 @@ class HomeViewModel extends ChangeNotifier {
   //--------------------------------------------------------------------------
   Future<_PollenSnapshot?> _selectLatestMeasuredSnapshot(
     List<Pollens> pollens,
+    int locationId,
   ) async {
-    if (pollens.isEmpty) return null;
-
-    final sortedPollens = pollens.toList()
-      ..sort((a, b) => b.date.compareTo(a.date));
+    final sortedPollens =
+        pollens.where((pollen) => pollen.locationId == locationId).toList()
+          ..sort((a, b) => b.date.compareTo(a.date));
 
     for (final pollen in sortedPollens) {
       if (pollen.concentrationIds.isEmpty) continue;
 
-      final concentrations = await _pollenRepository.fetchConcentrationsByIds(
+      final response = await _pollenRepository.fetchConcentrationsByIds(
         pollen.concentrationIds,
       );
+      final concentrations = response
+          .where((concentration) => concentration.pollenId == pollen.id)
+          .toList();
       if (concentrations.any((concentration) => concentration.value >= 0)) {
         return _PollenSnapshot(pollen: pollen, concentrations: concentrations);
       }
@@ -328,6 +338,7 @@ class HomeViewModel extends ChangeNotifier {
     _concentrations = null;
     selectedDate = null;
     _pollenDate = null;
+    _updateSeverityCounts(const []);
   }
 
   //--------------------------------------------------------------------------
@@ -371,9 +382,22 @@ class HomeViewModel extends ChangeNotifier {
 
   //--------------------------------------------------------------------------
   void selectLocation(Locations location) {
-    _selectedLocation = location;
+    _setSelectedLocation(location);
     unawaited(_saveSelectedLocationId(location.id));
-    fetchPollenData();
+    unawaited(fetchPollenData());
+  }
+
+  //--------------------------------------------------------------------------
+  void _setSelectedLocation(Locations? location) {
+    final stationChanged = _selectedLocation?.id != location?.id;
+    _selectedLocation = location;
+    if (!stationChanged) return;
+
+    _pollenRequestId++;
+    _isLoadingPollenData = false;
+    _pollenDataError = null;
+    _siteData = null;
+    _clearSelectedPollenState();
   }
 
   //--------------------------------------------------------------------------
@@ -577,9 +601,11 @@ class HomeViewModel extends ChangeNotifier {
         throw Exception('Najbliža lokacija nije pronađena.');
       }
 
-      _selectedLocation = nearestLocation;
-      await _saveSelectedLocationId(nearestLocation.id);
-      await fetchPollenData();
+      _setSelectedLocation(nearestLocation);
+      await Future.wait([
+        _saveSelectedLocationId(nearestLocation.id),
+        fetchPollenData(),
+      ]);
       return nearestLocation;
     } finally {
       _isLocatingNearestLocation = false;

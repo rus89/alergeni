@@ -113,16 +113,10 @@ class _HomeScreenState extends State<HomeScreen> {
       return const EmptyState(title: 'Nema dostupnih lokacija.');
     }
 
-    final isInitialPollenDataLoading =
+    final isWaitingForStationData =
         viewModel.isLoadingPollenData &&
-        viewModel.selectedLocation != null &&
         viewModel.concentrations == null &&
         (viewModel.siteData == null || viewModel.siteData!.isEmpty);
-    if (isInitialPollenDataLoading) {
-      return const LoadingState(
-        message: 'Učitavanje podataka za izabranu lokaciju...',
-      );
-    }
 
     final measurementDate = viewModel.selectedDate;
     return RefreshIndicator(
@@ -140,9 +134,12 @@ class _HomeScreenState extends State<HomeScreen> {
               onLocationChanged: viewModel.selectLocation,
               onMyLocationPressed: () async {
                 try {
-                  final nearestLocation =
-                      await viewModel.selectNearestLocationFromDevice();
+                  final nearestLocation = await viewModel
+                      .selectNearestLocationFromDevice();
                   if (!context.mounted) return;
+                  if (viewModel.selectedLocation?.id != nearestLocation.id) {
+                    return;
+                  }
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text(
@@ -157,9 +154,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       content: Text(
                         error is AppError
                             ? error.userMessage
-                            : error
-                                  .toString()
-                                  .replaceFirst('Exception: ', ''),
+                            : error.toString().replaceFirst('Exception: ', ''),
                       ),
                     ),
                   );
@@ -167,6 +162,11 @@ class _HomeScreenState extends State<HomeScreen> {
               },
             ),
             const SizedBox(height: _sectionSpacing),
+
+            if (isWaitingForStationData)
+              const LoadingState(
+                message: 'Učitavanje podataka za izabranu lokaciju...',
+              ),
 
             if (viewModel.selectedLocation != null &&
                 (viewModel.concentrations != null &&
@@ -190,9 +190,7 @@ class _HomeScreenState extends State<HomeScreen> {
               _buildTopAllergensSection(
                 context,
                 viewModel,
-                context
-                    .watch<PersonalAllergenViewModel>()
-                    .selectedAllergenIds,
+                context.watch<PersonalAllergenViewModel>().selectedAllergenIds,
               ),
               const SizedBox(height: _sectionSpacing),
             ],
@@ -206,26 +204,17 @@ class _HomeScreenState extends State<HomeScreen> {
     BuildContext context,
     HomeViewModel viewModel,
   ) {
-    final overallStatus =
-        viewModel.siteData != null && viewModel.siteData!.isNotEmpty
+    final hasWeeklySummary =
+        viewModel.siteData != null && viewModel.siteData!.isNotEmpty;
+    final overallStatus = hasWeeklySummary
         ? viewModel.fiveTierLevel
         : viewModel.getOverallStatus();
 
-    final statusColor =
-        viewModel.siteData != null && viewModel.siteData!.isNotEmpty
+    final statusColor = hasWeeklySummary
         ? viewModel.getFiveTierColor()
         : viewModel.getOverallStatusColor();
 
-    final totalCount =
-        viewModel.lowCount + viewModel.mediumCount + viewModel.highCount;
-
-    final percentage = totalCount > 0
-        ? ((viewModel.mediumCount + viewModel.highCount) / totalCount * 100)
-              .toStringAsFixed(0)
-        : '0';
-
-    final weekOrDateLabel =
-        viewModel.siteData != null && viewModel.siteData!.isNotEmpty
+    final weekOrDateLabel = hasWeeklySummary
         ? 'Nedelja ${viewModel.siteData!.first.week}'
         : viewModel.selectedDate ?? 'N/A';
 
@@ -268,8 +257,9 @@ class _HomeScreenState extends State<HomeScreen> {
           overallStatus: overallStatus,
           statusColor: statusColor,
           weekOrDateLabel: weekOrDateLabel,
-          isShowingHistoricalData: viewModel.isShowingHistoricalData,
-          percentage: percentage,
+          isWeeklySummary: hasWeeklySummary,
+          isShowingHistoricalData:
+              !hasWeeklySummary && viewModel.isShowingHistoricalData,
         ),
       ],
     );
