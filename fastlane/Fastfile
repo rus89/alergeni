@@ -8,8 +8,17 @@ package_name = "com.serbiaOpenData.udahni"
 
 platform :android do
   desc "Build and submit the signed Android bundle to Production"
-  lane :production do
+  lane :production do |options|
+    version = options[:version].to_s
+    UI.user_error!("Pass the release version, for example version:1.2.3+8.") if version.empty?
+
+    release_commit = sh("git", "rev-parse", "--verify", "HEAD^{commit}", chdir: project_root).strip
+    release_ref = "refs/tags/v#{version}"
+    verification = ["ruby", "scripts/check-release.rb", version, release_ref, "--checkout", "--expected-commit", release_commit]
+    sh(*verification, chdir: project_root)
+
     sh("./scripts/build-release.sh", chdir: project_root)
+    sh(*verification, chdir: project_root)
 
     upload_to_play_store(
       package_name: package_name,
