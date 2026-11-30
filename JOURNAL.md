@@ -159,3 +159,9 @@ Source: `docs/test/com.serbiaOpenData.udahni_feedback.pdf`. Mirrored in auto-mem
 3. Ask Milan which item to plan first and resolve the open tradeoffs above for that item
    before writing code.
 4. Do **not** resurface multilingual (see auto-memory `feedback_multilingual_silence.md`).
+
+## 2026-11-30 — Latest station measurements
+
+The public pollen API orders results by date from oldest to newest. For Zeleno Brdo, the first page of the recent window ended on 25 September 2026, while `page=last` contained the 1 November measurement. The home screen starts recent searches on the last page and follows the previous-page link when necessary. The API sometimes omits `page` in the link back to page 1.
+
+Pollen records with no concentration IDs provide no readings. The API can also report an explicit zero, which the home screen displays with its measurement date.

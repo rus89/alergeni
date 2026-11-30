@@ -11,7 +11,6 @@ import 'package:udahni/data/models/allergen.dart';
 import 'package:udahni/data/models/allergen_types.dart';
 import 'package:udahni/data/models/concentrations.dart';
 import 'package:udahni/data/models/locations.dart';
-import 'package:udahni/data/models/paginated_response.dart';
 import 'package:udahni/data/models/pollens.dart';
 import 'package:udahni/data/models/site.dart';
 import 'package:udahni/core/helpers/level_helper.dart';
@@ -239,20 +238,17 @@ class HomeViewModel extends ChangeNotifier {
   Future<void> fetchPollenConcentrationData() async {
     final today = DateTime.now();
     final locationId = _selectedLocation!.id;
-    final pollensResponse = await _fetchPreferredPollensForLocation(
+    final snapshot = await _fetchPreferredSnapshotForLocation(
       locationId: locationId,
       today: today,
     );
 
-    final snapshot = await _selectLatestSnapshotWithPositiveConcentrations(
-      pollensResponse.results,
-    );
+    _updateSeverityCounts(snapshot?.concentrations ?? const []);
     if (snapshot == null) {
       _clearSelectedPollenState();
       return;
     }
 
-    _updateSeverityCounts(snapshot.concentrations);
     _updateSelectedPollenState(
       pollen: snapshot.pollen,
       concentrations: snapshot.concentrations,
@@ -260,7 +256,7 @@ class HomeViewModel extends ChangeNotifier {
   }
 
   //--------------------------------------------------------------------------
-  Future<PaginatedResponse<Pollens>> _fetchPreferredPollensForLocation({
+  Future<_PollenSnapshot?> _fetchPreferredSnapshotForLocation({
     required int locationId,
     required DateTime today,
   }) async {
@@ -268,26 +264,44 @@ class HomeViewModel extends ChangeNotifier {
       locationId,
       _formatApiDate(today),
     );
-    if (todayResponse.results.isNotEmpty) {
-      return todayResponse;
-    }
-
-    final oneYearBack = await _pollenRepository.fetchRecentPollensByLocation(
-      locationId,
-      dateAfter: '${today.year - 1}-01-01',
+    final todaySnapshot = await _selectLatestMeasuredSnapshot(
+      todayResponse.results,
     );
-    if (oneYearBack.results.isNotEmpty) {
-      return oneYearBack;
-    }
+    if (todaySnapshot != null) return todaySnapshot;
 
-    return _pollenRepository.fetchRecentPollensByLocation(
-      locationId,
-      dateAfter: '${today.year - 2}-01-01',
-    );
+    return await _fetchRecentSnapshot(locationId, '${today.year - 1}-01-01') ??
+        await _fetchRecentSnapshot(locationId, '${today.year - 2}-01-01');
   }
 
   //--------------------------------------------------------------------------
-  Future<_PollenSnapshot?> _selectLatestSnapshotWithPositiveConcentrations(
+  Future<_PollenSnapshot?> _fetchRecentSnapshot(
+    int locationId,
+    String dateAfter,
+  ) async {
+    // The API sorts from oldest to newest across pages.
+    var page = 'last';
+    final requestedPages = <String>{};
+    while (requestedPages.add(page)) {
+      final response = await _pollenRepository.fetchRecentPollensByLocation(
+        locationId,
+        dateAfter: dateAfter,
+        page: page,
+      );
+      final snapshot = await _selectLatestMeasuredSnapshot(
+        response.results,
+      );
+      if (snapshot != null) return snapshot;
+
+      final previous = response.previous;
+      if (previous == null) break;
+      page = Uri.parse(previous).queryParameters['page'] ?? '1';
+    }
+
+    return null;
+  }
+
+  //--------------------------------------------------------------------------
+  Future<_PollenSnapshot?> _selectLatestMeasuredSnapshot(
     List<Pollens> pollens,
   ) async {
     if (pollens.isEmpty) return null;
@@ -301,17 +315,12 @@ class HomeViewModel extends ChangeNotifier {
       final concentrations = await _pollenRepository.fetchConcentrationsByIds(
         pollen.concentrationIds,
       );
-      if (_hasPositiveConcentration(concentrations)) {
+      if (concentrations.any((concentration) => concentration.value >= 0)) {
         return _PollenSnapshot(pollen: pollen, concentrations: concentrations);
       }
     }
 
     return null;
-  }
-
-  //--------------------------------------------------------------------------
-  bool _hasPositiveConcentration(List<Concentrations> concentrations) {
-    return concentrations.any((c) => c.value > 0);
   }
 
   //--------------------------------------------------------------------------

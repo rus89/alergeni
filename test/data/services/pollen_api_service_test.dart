@@ -324,16 +324,17 @@ void main() {
       expect(capturedUri?.queryParameters['page'], '1');
     });
 
-    test('fetchRecentPollensByLocation includes date_after when provided', () async {
+    test('fetchRecentPollensByLocation includes the date filter and page', () async {
       Uri? capturedUri;
       final service = _service((req) async {
         capturedUri = req.url;
         return _ok({'count': 0, 'next': null, 'previous': null, 'results': <dynamic>[]});
       });
 
-      await service.fetchRecentPollensByLocation(3, dateAfter: '2025-01-01');
+      await service.fetchRecentPollensByLocation(3, dateAfter: '2025-01-01', page: 'last');
       expect(capturedUri?.queryParameters['location'], '3');
       expect(capturedUri?.queryParameters['date_after'], '2025-01-01');
+      expect(capturedUri?.queryParameters['page'], 'last');
     });
 
     test('fetchRecentPollensByLocation omits date_after when null', () async {

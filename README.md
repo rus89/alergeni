@@ -19,7 +19,7 @@ Track 26 allergens across 29 monitoring stations, see what's in the air near you
 
 - **26 allergens** — grasses, trees, weeds, and mold spores
 - **29 monitoring stations** nationwide
-- **Historical fallback** — if today's data is unavailable, falls back to the same date one or two years prior
+- **Latest available readings** — the home screen shows the most recent readings with reported pollen concentrations and their measurement date
 - **Off-season detection** — October through January, the app detects the inactive season and informs the user automatically
 
 ### Five Screens

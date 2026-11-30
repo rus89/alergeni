@@ -211,13 +211,16 @@ class PollenApiService {
   Future<PaginatedResponse<Pollens>> fetchRecentPollensByLocation(
     int locationId, {
     String? dateAfter,
+    String page = '1',
   }) async {
-    final response = await _getWithRetry(
-      Uri.parse(
-        '$_baseUrl/pollens/?location=$locationId'
-        '${dateAfter != null ? '&date_after=$dateAfter' : ''}',
-      ),
+    final uri = Uri.parse('$_baseUrl/pollens/').replace(
+      queryParameters: {
+        'location': '$locationId',
+        if (dateAfter != null) 'date_after': dateAfter,
+        'page': page,
+      },
     );
+    final response = await _getWithRetry(uri);
 
     return _handleResponse<PaginatedResponse<Pollens>>(
       response,
