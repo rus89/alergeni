@@ -39,7 +39,7 @@ android {
     defaultConfig {
         applicationId = "com.serbiaOpenData.udahni"
         minSdk = flutter.minSdkVersion
-        targetSdk = 35
+        targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
