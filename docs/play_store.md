@@ -7,6 +7,15 @@ Use this when preparing an app update for the Play Store.
 - Version is defined in `pubspec.yaml`: `version: 1.0.0+1` (versionName `1.0.0`, versionCode `1`). Bump before each store update (e.g. `1.0.1+2`).
 - Android reads versionCode and versionName from Flutter; no separate edit in `build.gradle.kts` is needed.
 
+Commit the version bump with the Serbian release notes at `fastlane/metadata/android/sr/changelogs/<versionCode>.txt`. From the project root, set `release_version` to the intended version and replace `HEAD` with the release commit if needed. The check reads both files from the same commit that receives the tag.
+
+```bash
+release_version=1.2.3+8
+release_commit=$(git rev-parse --verify 'HEAD^{commit}') &&
+  ruby scripts/check-release.rb "$release_version" "$release_commit" &&
+  git tag "v$release_version" "$release_commit"
+```
+
 ## Signing
 
 - `android/key.properties` contains `keyAlias` and `storeFile` (no passwords). File is gitignored.
@@ -44,7 +53,7 @@ export GOOGLE_APPLICATION_CREDENTIALS="$HOME/.config/gcloud-udahni/application_d
 bundle exec fastlane android production_status
 ```
 
-For the next release, bump the version and add Serbian release notes in `fastlane/metadata/android/sr/changelogs/<versionCode>.txt`. After the release checks pass, use the Production lane to build, sign, and submit the update for a full rollout:
+After the release checks pass, use the Production lane to build, sign, and submit the update for a full rollout:
 
 ```bash
 bundle exec fastlane android production
