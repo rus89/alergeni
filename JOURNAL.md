@@ -181,3 +181,11 @@ Weekly summaries use the per-station `/api/site/{id}/` endpoint. The map runs up
 ## 2026-11-30 — Saved allergens on Home
 
 Moji alergeni joins saved allergen IDs with the selected station's daily snapshot and uses its measurement date. A measured zero displays as `0 zrna/m³`. An absent reading displays as `Nema podataka`. The section retains saved selections while a station loads, and its empty state opens the profile's allergen settings.
+
+## 2026-11-30 — SEPA pollen HTTPS verification
+
+The [published pollen API](https://data.gov.rs/sr/datasets/polen-api/) served daily and weekly JSON over HTTP at `77.46.150.200`. The host refused connections on port 443. The catalog's HTTPS station resource link redirected to HTTP.
+
+SEPA's [consolidated HTTPS archive](https://data.gov.rs/sr/datasets/polen-objedinjeni-podatsi-od-2016-godine/) matched all three measured values in the 2 November Novi Beograd sample. It publishes a full CSV keyed by station and allergen names. The [SEPA pollen website](https://sepa.gov.rs/polen/) uses an HTTPS service that returned the same maximum level and week number for Novi Beograd and Zeleno Brdo, with one extra level-zero row per station. Public documentation for third-party use of that service was unavailable.
+
+The migration requires a SEPA-supported HTTPS source for both datasets before removing the Android cleartext exception.
