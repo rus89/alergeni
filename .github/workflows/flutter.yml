@@ -1,0 +1,30 @@
+# ABOUTME: Runs Flutter checks on pull requests and pushes to main.
+# ABOUTME: Reports analysis and tests as separate GitHub Actions results.
+name: Flutter checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: flutter ${{ matrix.check }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [analyze, test]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: '3.41.3'
+      - run: flutter pub get
+      - run: flutter ${{ matrix.check }} --no-pub
