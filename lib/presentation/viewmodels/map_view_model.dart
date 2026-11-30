@@ -17,6 +17,16 @@ class MapViewModel extends ChangeNotifier {
   bool _isLoading = true;
   AppError? _error;
   final Map<int, MapLocationSummary> _locationSummaryCache = {};
+  final Map<int, _SummaryRequest> _summaryRequests = {};
+  final List<_SummaryRequest> _summaryQueue = [];
+  final Set<int> _attemptedLocationIds = {};
+  List<int> _visibleLocationIds = [];
+  int? _preferredLocationId;
+  bool _hasViewport = false;
+  bool _disposed = false;
+  int _generation = 0;
+  int _activeSummaryRequests = 0;
+  static const _maxConcurrentSummaries = 4;
 
   List<Locations>? get locations => _locations;
   bool get isLoading => _isLoading;
@@ -28,6 +38,9 @@ class MapViewModel extends ChangeNotifier {
 
   //--------------------------------------------------------------------------
   Future<void> loadLocations() async {
+    if (_disposed) return;
+    final generation = ++_generation;
+    _clearSummaryRequests();
     try {
       _isLoading = true;
       _error = null;
@@ -36,15 +49,28 @@ class MapViewModel extends ChangeNotifier {
 
       final locations = await _pollenRepository.fetchLocations();
 
+      if (_disposed || generation != _generation) return;
       _locations = locations;
       _isLoading = false;
       notifyListeners();
-      unawaited(_prefetchLocationSummaries(locations));
+      _scheduleLocationSummaries();
     } catch (e) {
+      if (_disposed || generation != _generation) return;
       _error = e is AppError ? e : AppError.fromException(e);
       _isLoading = false;
       notifyListeners();
     }
+  }
+
+  void updateViewport({
+    required Iterable<int> visibleLocationIds,
+    int? preferredLocationId,
+  }) {
+    if (_disposed) return;
+    _hasViewport = true;
+    _visibleLocationIds = visibleLocationIds.toSet().toList();
+    _preferredLocationId = preferredLocationId;
+    _scheduleLocationSummaries();
   }
 
   //--------------------------------------------------------------------------
@@ -61,10 +87,14 @@ class MapViewModel extends ChangeNotifier {
       return cached;
     }
 
-    final sites = await _pollenRepository.fetchSites(locationId: locationId);
-    final summary = _buildSummaryFromSites(sites);
-    _locationSummaryCache[locationId] = summary;
-    return summary;
+    if (_disposed) throw StateError('MapViewModel is disposed');
+    final request = _queueSummary(locationId);
+    if (_summaryQueue.remove(request)) {
+      request.opened = true;
+      _summaryQueue.insert(0, request);
+    }
+    _drainSummaryQueue();
+    return request.completer.future;
   }
 
   //--------------------------------------------------------------------------
@@ -106,24 +136,103 @@ class MapViewModel extends ChangeNotifier {
   }
 
   //--------------------------------------------------------------------------
-  Future<void> _prefetchLocationSummaries(List<Locations> locations) async {
-    var hasUpdates = false;
-    for (final location in locations) {
-      if (_locationSummaryCache.containsKey(location.id)) continue;
-      try {
-        final sites = await _pollenRepository.fetchSites(
-          locationId: location.id,
-        );
-        _locationSummaryCache[location.id] = _buildSummaryFromSites(sites);
-      } catch (_) {
-        _locationSummaryCache[location.id] = _noDataSummary();
+  void _scheduleLocationSummaries() {
+    if (_disposed || _isLoading || !_hasViewport) return;
+    final locationIds =
+        _locations?.map((location) => location.id).toSet() ?? {};
+    final preferredId = _preferredLocationId;
+    final orderedIds = <int>{
+      if (preferredId != null && locationIds.contains(preferredId)) preferredId,
+      ..._visibleLocationIds.where(locationIds.contains),
+      ...locationIds,
+    };
+    final openedRequests = _summaryQueue
+        .where((request) => request.opened)
+        .toList();
+    final backgroundRequests = <_SummaryRequest>[];
+    for (final id in orderedIds) {
+      if (_locationSummaryCache.containsKey(id)) continue;
+      final existing = _summaryRequests[id];
+      if (existing != null) {
+        if (!existing.opened && _summaryQueue.contains(existing)) {
+          backgroundRequests.add(existing);
+        }
+      } else if (!_attemptedLocationIds.contains(id)) {
+        backgroundRequests.add(_queueSummary(id));
       }
-      hasUpdates = true;
     }
+    _summaryQueue
+      ..clear()
+      ..addAll(openedRequests)
+      ..addAll(backgroundRequests);
+    _drainSummaryQueue();
+  }
 
-    if (hasUpdates) {
-      notifyListeners();
+  //--------------------------------------------------------------------------
+  _SummaryRequest _queueSummary(int locationId) {
+    return _summaryRequests.putIfAbsent(locationId, () {
+      final request = _SummaryRequest(locationId, _generation);
+      // Background requests have no caller to receive a failure.
+      unawaited(
+        request.completer.future.then<void>((_) {}, onError: (Object _) {}),
+      );
+      _summaryQueue.add(request);
+      return request;
+    });
+  }
+
+  //--------------------------------------------------------------------------
+  void _drainSummaryQueue() {
+    while (!_disposed &&
+        _activeSummaryRequests < _maxConcurrentSummaries &&
+        _summaryQueue.isNotEmpty) {
+      final request = _summaryQueue.removeAt(0);
+      _attemptedLocationIds.add(request.locationId);
+      _activeSummaryRequests++;
+      unawaited(_fetchSummary(request));
     }
+  }
+
+  //--------------------------------------------------------------------------
+  Future<void> _fetchSummary(_SummaryRequest request) async {
+    try {
+      final sites = await _pollenRepository.fetchSites(
+        locationId: request.locationId,
+      );
+      final summary = _buildSummaryFromSites(sites);
+      if (!_disposed && request.generation == _generation) {
+        _locationSummaryCache[request.locationId] = summary;
+        notifyListeners();
+      }
+      request.completer.complete(summary);
+    } catch (error, stackTrace) {
+      request.completer.completeError(error, stackTrace);
+    } finally {
+      _activeSummaryRequests--;
+      if (identical(_summaryRequests[request.locationId], request)) {
+        _summaryRequests.remove(request.locationId);
+      }
+      _drainSummaryQueue();
+    }
+  }
+
+  //--------------------------------------------------------------------------
+  void _clearSummaryRequests() {
+    for (final request in _summaryQueue) {
+      request.completer.completeError(StateError('Summary request cancelled'));
+    }
+    _summaryQueue.clear();
+    _summaryRequests.clear();
+    _attemptedLocationIds.clear();
+  }
+
+  //--------------------------------------------------------------------------
+  @override
+  void dispose() {
+    _disposed = true;
+    _generation++;
+    _clearSummaryRequests();
+    super.dispose();
   }
 
   //--------------------------------------------------------------------------
@@ -158,7 +267,16 @@ class MapViewModel extends ChangeNotifier {
         )
         .key;
   }
+}
 
+class _SummaryRequest {
+  final int locationId;
+  final int generation;
+  final Completer<MapLocationSummary> completer =
+      Completer<MapLocationSummary>();
+  bool opened = false;
+
+  _SummaryRequest(this.locationId, this.generation);
 }
 
 class MapLocationSummary {

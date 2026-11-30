@@ -9,6 +9,8 @@ import 'package:udahni/core/helpers/allergen_type_helper.dart';
 import 'package:udahni/core/helpers/severity_helper.dart';
 import 'package:udahni/core/services/onboarding_service.dart';
 import 'package:udahni/data/models/locations.dart';
+import 'package:udahni/presentation/screens/station_list_screen.dart';
+import 'package:udahni/presentation/viewmodels/home_view_model.dart';
 import 'package:udahni/presentation/viewmodels/map_view_model.dart';
 import 'package:udahni/presentation/widgets/empty_state.dart';
 import 'package:udahni/presentation/widgets/error_state.dart';
@@ -47,20 +49,24 @@ class _MapScreenState extends State<MapScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final mapViewModel = context.watch<MapViewModel>();
+    final mapViewModel = context.read<MapViewModel>();
+    final (isLoading, error, locations) = context.select(
+      (MapViewModel model) => (model.isLoading, model.error, model.locations),
+    );
+    final preferredLocationId = context.select(
+      (HomeViewModel model) => model.selectedLocation?.id,
+    );
 
-    final content = mapViewModel.isLoading
+    final content = isLoading
         ? const LoadingState()
-        : mapViewModel.error != null
-        ? ErrorState(
-            error: mapViewModel.error!,
-            onRetry: mapViewModel.refreshLocations,
-          )
-        : mapViewModel.locations == null || mapViewModel.locations!.isEmpty
+        : error != null
+        ? ErrorState(error: error, onRetry: mapViewModel.refreshLocations)
+        : locations == null || locations.isEmpty
         ? const EmptyState(title: 'Nema dostupnih lokacija.')
         : _MapView(
-            locations: mapViewModel.locations!,
+            locations: locations,
             mapViewModel: mapViewModel,
+            preferredLocationId: preferredLocationId,
           );
 
     return Stack(
@@ -73,8 +79,8 @@ class _MapScreenState extends State<MapScreen> {
             bottom: 0,
             child: HintCard(
               message:
-                  'Tapnite marker stanice na mapi da vidite detalje i '
-                  'nivo rizika za tu lokaciju.',
+                  'Izaberite stanicu na mapi ili otvorite listu stanica '
+                  'da vidite detalje o polenu.',
               onDismiss: _dismissHint,
             ),
           ),
@@ -87,8 +93,13 @@ class _MapScreenState extends State<MapScreen> {
 class _MapView extends StatefulWidget {
   final List<Locations> locations;
   final MapViewModel mapViewModel;
+  final int? preferredLocationId;
 
-  const _MapView({required this.locations, required this.mapViewModel});
+  const _MapView({
+    required this.locations,
+    required this.mapViewModel,
+    required this.preferredLocationId,
+  });
 
   @override
   State<_MapView> createState() => _MapViewState();
@@ -97,11 +108,61 @@ class _MapView extends StatefulWidget {
 //--------------------------------------------------------------------------
 class _MapViewState extends State<_MapView> {
   final MapController _mapController = MapController();
+  bool _viewportUpdateScheduled = false;
+
+  @override
+  void didUpdateWidget(covariant _MapView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.preferredLocationId != oldWidget.preferredLocationId ||
+        widget.locations != oldWidget.locations) {
+      _scheduleViewportUpdate();
+    }
+  }
 
   @override
   void dispose() {
     _mapController.dispose();
     super.dispose();
+  }
+
+  void _scheduleViewportUpdate() {
+    if (_viewportUpdateScheduled) return;
+    _viewportUpdateScheduled = true;
+    final binding = WidgetsBinding.instance;
+    binding.addPostFrameCallback((_) {
+      _viewportUpdateScheduled = false;
+      if (mounted) _updateViewport();
+    });
+    binding.ensureVisualUpdate();
+  }
+
+  void _updateViewport() {
+    if (!mounted) return;
+    final camera = _mapController.camera;
+    final viewport = Offset.zero & camera.nonRotatedSize;
+    if (viewport.isEmpty) return;
+    final visibleLocationIds = [
+      for (final location in widget.locations)
+        if (viewport.contains(
+          camera.latLngToScreenOffset(
+            LatLng(location.latitude, location.longitude),
+          ),
+        ))
+          location.id,
+    ];
+    widget.mapViewModel.updateViewport(
+      visibleLocationIds: visibleLocationIds,
+      preferredLocationId: widget.preferredLocationId,
+    );
+  }
+
+  Future<void> _openStationList() async {
+    final location = await Navigator.of(context).push<Locations>(
+      MaterialPageRoute(
+        builder: (_) => StationListScreen(locations: widget.locations),
+      ),
+    );
+    if (mounted && location != null) _showLocationInfo(context, location);
   }
 
   @override
@@ -110,11 +171,15 @@ class _MapViewState extends State<_MapView> {
       children: [
         FlutterMap(
           mapController: _mapController,
-          options: const MapOptions(
-            initialCenter: LatLng(44.0165, 21.0059),
+          options: MapOptions(
+            initialCenter: const LatLng(44.0165, 21.0059),
             initialZoom: 7.0,
             minZoom: 6.5,
             maxZoom: 18.0,
+            onMapReady: _updateViewport,
+            onMapEvent: (event) {
+              if (event is MapEventWithMove) _scheduleViewportUpdate();
+            },
           ),
           children: [
             TileLayer(
@@ -122,30 +187,48 @@ class _MapViewState extends State<_MapView> {
               userAgentPackageName: 'com.serbiaOpenData.udahni',
               maxZoom: 19,
             ),
-            MarkerLayer(
-              markers: widget.locations.map((location) {
-                return Marker(
-                  point: LatLng(location.latitude, location.longitude),
-                  width: 40,
-                  height: 40,
-                  child: GestureDetector(
-                    onTap: () => _showLocationInfo(context, location),
-                    child: Icon(
-                      Icons.location_on,
-                      color: widget.mapViewModel.getPinColorForLocation(
-                        location.id,
+            ListenableBuilder(
+              listenable: widget.mapViewModel,
+              builder: (context, _) => MarkerLayer(
+                markers: [
+                  for (final location in widget.locations)
+                    Marker(
+                      point: LatLng(location.latitude, location.longitude),
+                      width: 48,
+                      height: 48,
+                      child: Semantics(
+                        label: location.name,
+                        button: true,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => _showLocationInfo(context, location),
+                          child: Icon(
+                            Icons.location_on,
+                            color: widget.mapViewModel.getPinColorForLocation(
+                              location.id,
+                            ),
+                            size: 40,
+                          ),
+                        ),
                       ),
-                      size: 40,
                     ),
-                  ),
-                );
-              }).toList(),
+                ],
+              ),
             ),
           ],
         ),
         // Legend
         Positioned(bottom: 20, left: 16, child: _buildLegend(context)),
         _buildFloatingControls(),
+        Positioned(
+          top: 12,
+          right: 16,
+          child: FilledButton.icon(
+            onPressed: _openStationList,
+            icon: const Icon(Icons.list),
+            label: const Text('Stanice'),
+          ),
+        ),
       ],
     );
   }
@@ -422,9 +505,11 @@ class _MapViewState extends State<_MapView> {
   //--------------------------------------------------------------------------
   void _showLocationInfo(BuildContext context, Locations location) {
     final mapViewModel = context.read<MapViewModel>();
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
+      barrierLabel: 'Zatvori detalje stanice',
       builder: (context) => _LocationInfoSheet(
         location: location,
         loadSummary: () =>
@@ -458,13 +543,30 @@ class _LocationInfoSheetState extends State<_LocationInfoSheet> {
     final theme = Theme.of(context);
 
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(widget.location.name, style: theme.textTheme.titleLarge),
+            Row(
+              children: [
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      widget.location.name,
+                      style: theme.textTheme.titleLarge,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Zatvori detalje stanice',
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(Icons.close),
+                ),
+              ],
+            ),
             const SizedBox(height: 6),
             Text(
               'Koordinate: ${widget.location.latitude.toStringAsFixed(4)}, '

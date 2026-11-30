@@ -173,3 +173,7 @@ Home clears station data on a station change and publishes results only for the 
 ## 2026-11-30 — Home readings during outages
 
 Home stores the station directory, allergen labels, and each station's latest measured daily snapshot in SharedPreferences. The station picker and saved measurement appear before the network refresh completes. Empty, older, and failed refreshes preserve the last available reading. The measurement date drives the existing historical label. Weekly summaries are fetched separately.
+
+## 2026-11-30 — Map station summaries and search
+
+Weekly summaries use the per-station `/api/site/{id}/` endpoint. The map runs up to four requests at a time. A station opened from a marker or the searchable list takes the next slot, followed by the saved Home station, stations in the current viewport, and remaining stations. Each successful response updates its marker. Successful empty responses are cached and failed requests can be retried from station details. Opening details from the list preserves the saved Home station.
