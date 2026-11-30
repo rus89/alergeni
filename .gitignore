@@ -53,6 +53,7 @@ app.*.map.json
 # Fastlane and Bundler
 /.bundle/
 /vendor/bundle/
+/fastlane/README.md
 /fastlane/report.xml
 
 # Screenshots

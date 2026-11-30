@@ -37,9 +37,10 @@ export PATH="$(brew --prefix ruby@3.4)/bin:$PATH"
 bundle install
 ```
 
-Enable the [Google Play Developer API](https://developers.google.com/android-publisher/getting_started) in Udahni’s Cloud project. Grant the publishing service account Production release access for Udahni in Play Console. Use its Application Default Credentials via `GOOGLE_APPLICATION_CREDENTIALS`. Keep credential files outside the repository.
+The `fastlane-publisher` service account in `udahni-play-publishing` has app-level Production access for Udahni. On the configured Mac, set `GOOGLE_APPLICATION_CREDENTIALS` to the isolated Cloud CLI profile. Fastlane uses the service account's short-lived tokens. [Google Play API setup](https://developers.google.com/android-publisher/getting_started)
 
 ```bash
+export GOOGLE_APPLICATION_CREDENTIALS="$HOME/.config/gcloud-udahni/application_default_credentials.json"
 bundle exec fastlane android production_status
 ```
 
