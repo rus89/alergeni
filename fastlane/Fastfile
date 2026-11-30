@@ -1,0 +1,45 @@
+# ABOUTME: Builds and submits Udahni's signed Android release to Google Play.
+# ABOUTME: Reads Production release status through the Play Developer API.
+
+default_platform(:android)
+
+project_root = File.expand_path("..", __dir__)
+package_name = "com.serbiaOpenData.udahni"
+
+platform :android do
+  desc "Build and submit the signed Android bundle to Production"
+  lane :production do
+    sh("./scripts/build-release.sh", chdir: project_root)
+
+    upload_to_play_store(
+      package_name: package_name,
+      aab: File.join(project_root, "build/app/outputs/bundle/release/app-release.aab"),
+      metadata_path: File.join(project_root, "fastlane/metadata/android"),
+      track: "production",
+      release_status: "completed",
+      skip_upload_apk: true,
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
+      rescue_changes_not_sent_for_review: false
+    )
+  end
+
+  desc "Read Google Play Production releases and their lifecycle states"
+  lane :production_status do
+    require "google/apis/androidpublisher_v3"
+    require "googleauth"
+
+    publisher = Google::Apis::AndroidpublisherV3::AndroidPublisherService.new
+    publisher.authorization = Google::Auth.get_application_default(
+      Google::Apis::AndroidpublisherV3::AUTH_ANDROIDPUBLISHER
+    )
+    response = publisher.list_application_track_releases(
+      "applications/#{package_name}/tracks/production"
+    )
+    Array(response.releases).each do |release|
+      version_codes = Array(release.active_artifacts).map(&:version_code).join(", ")
+      UI.message("#{release.release_name} (#{version_codes}) #{release.release_lifecycle_state}")
+    end
+  end
+end

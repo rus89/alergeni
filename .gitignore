@@ -50,5 +50,10 @@ app.*.map.json
 *.keystore
 .claude/
 
+# Fastlane and Bundler
+/.bundle/
+/vendor/bundle/
+/fastlane/report.xml
+
 # Screenshots
 assets/screenshots/raw/

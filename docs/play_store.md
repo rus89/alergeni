@@ -26,7 +26,30 @@ From project root:
 ./scripts/build-release.sh
 ```
 
-This runs `flutter build appbundle --release --obfuscate --split-debug-info=build/debug-info/`. Output: `build/app/outputs/bundle/release/app-release.aab`. Upload this in Play Console. Keep `build/debug-info/` locally for crash symbolication (gitignored under `/build/`).
+This runs `flutter build appbundle --release --obfuscate --split-debug-info=build/debug-info/` and writes `build/app/outputs/bundle/release/app-release.aab`. Keep `build/debug-info/` locally for crash symbolication (gitignored under `/build/`).
+
+## Publish from the CLI
+
+Use a supported Ruby and install the locked dependencies. With Homebrew Ruby 3.4, run from the project root:
+
+```bash
+export PATH="$(brew --prefix ruby@3.4)/bin:$PATH"
+bundle install
+```
+
+Enable the [Google Play Developer API](https://developers.google.com/android-publisher/getting_started) in Udahni’s Cloud project. Grant the publishing service account Production release access for Udahni in Play Console. Use its Application Default Credentials via `GOOGLE_APPLICATION_CREDENTIALS`. Keep credential files outside the repository.
+
+```bash
+bundle exec fastlane android production_status
+```
+
+For the next release, bump the version and add Serbian release notes in `fastlane/metadata/android/sr/changelogs/<versionCode>.txt`. After the release checks pass, use the Production lane to build, sign, and submit the update for a full rollout:
+
+```bash
+bundle exec fastlane android production
+```
+
+Use `production_status` to follow the release through Google Play review and publication.
 
 ## Release config (already set)
 

@@ -1,0 +1,2 @@
+Početni ekran prikazuje najnovija dostupna merenja polena za izabranu stanicu, uz datum merenja.
+Aplikacija je ažurirana za Android 16.
