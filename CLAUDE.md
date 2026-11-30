@@ -248,11 +248,7 @@ Skia backend for the screenshot run only.
 
 ## Build Tagging
 
-When bumping the version in `pubspec.yaml` for a new build, tag the commit with `v<version>` (e.g. `v1.1.0+3`). The tag goes on the commit that sets the new version — this is the commit that gets built and submitted to the store.
-
-```bash
-git tag v<version> <commit-hash>
-```
+When bumping the version in `pubspec.yaml` for a new build, commit the matching Serbian Play Store changelog with it. Follow the [release checklist](docs/play_store.md#version) to verify the release commit before tagging it with `v<version>`.
 
 ## Test Structure
 
