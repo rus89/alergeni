@@ -189,3 +189,9 @@ The [published pollen API](https://data.gov.rs/sr/datasets/polen-api/) served da
 SEPA's [consolidated HTTPS archive](https://data.gov.rs/sr/datasets/polen-objedinjeni-podatsi-od-2016-godine/) matched all three measured values in the 2 November Novi Beograd sample. It publishes a full CSV keyed by station and allergen names. The [SEPA pollen website](https://sepa.gov.rs/polen/) uses an HTTPS service that returned the same maximum level and week number for Novi Beograd and Zeleno Brdo, with one extra level-zero row per station. Public documentation for third-party use of that service was unavailable.
 
 The HTTPS investigation is closed. Udahni uses the published HTTP feed for daily readings and weekly summaries. Android permits cleartext traffic only for the API host.
+
+## 2026-11-30 — Git task checks
+
+`57aeecf` and `63bb3b9` have equivalent patches on the two sides of merge `22bc8a6`.
+The pre-integration report marks this case with `=`. The finish check fetches
+`origin/main` and verifies that the task's result commit is reachable from it.

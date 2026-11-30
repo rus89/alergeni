@@ -110,6 +110,17 @@ When asked to do something, just do it - including obvious follow-up actions nee
 - NEVER SKIP, EVADE OR DISABLE A PRE-COMMIT HOOK
 - NEVER use `git add -A` unless you've just done a `git status` - Don't add random test files to the repo.
 
+### Task start and close
+
+1. Run `scripts/git-check.sh start` before editing. Check the branch, worktree,
+   staged files, and commits listed against the local `origin/main`.
+2. Before integrating, run `git fetch --no-tags origin main` and repeat the start
+   check from the task branch. Review every `=` entry. Git found an equivalent
+   patch on the `origin/main` side of the divergence.
+3. After merging and publishing to `main`, run `scripts/git-check.sh finish <commit-id>`
+   with the task commit ID or the resulting squash or rebase commit ID. Close the
+   task only after the check confirms the commit on freshly fetched `origin/main`.
+
 ## Testing
 
 - ALL TEST FAILURES ARE YOUR RESPONSIBILITY, even if they're not your fault. The Broken Windows theory is real.
