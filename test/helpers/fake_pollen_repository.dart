@@ -20,6 +20,7 @@ class FakePollenRepository extends PollenRepository {
   PaginatedResponse<Pollens> pollensByLocationAndDateResult = _emptyPollens;
   // Consumed in order; falls back to recentPollensByLocationResult when empty.
   final List<PaginatedResponse<Pollens>> recentPollensQueue = [];
+  final Map<String, PaginatedResponse<Pollens>> recentPollensByPage = {};
   PaginatedResponse<Pollens> recentPollensByLocationResult = _emptyPollens;
   List<Concentrations> concentrationsByIdsResult = [];
   List<Site> sitesResult = [];
@@ -68,9 +69,12 @@ class FakePollenRepository extends PollenRepository {
   Future<PaginatedResponse<Pollens>> fetchRecentPollensByLocation(
     int locationId, {
     String? dateAfter,
+    String page = '1',
   }) async {
     recentPollensByLocationCallCount++;
     recentPollensByLocationDateAfterArgs.add(dateAfter);
+    final response = recentPollensByPage[page];
+    if (response != null) return response;
     if (recentPollensQueue.isNotEmpty) {
       return recentPollensQueue.removeAt(0);
     }

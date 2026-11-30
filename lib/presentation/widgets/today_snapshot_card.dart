@@ -13,15 +13,17 @@ class SnapshotColumnItem {
   final Color color;
 }
 
-/// Presentational card showing today's overview by pollen type (trees, grasses, weeds).
+/// Presents the measurement date and an overview by pollen type.
 class TodaySnapshotCard extends StatelessWidget {
   const TodaySnapshotCard({
     super.key,
     required this.items,
+    required this.measurementDate,
   });
 
   /// Exactly three items: [Trees, Grasses, Weeds] in that order.
   final List<SnapshotColumnItem> items;
+  final String measurementDate;
 
   @override
   Widget build(BuildContext context) {
@@ -34,11 +36,16 @@ class TodaySnapshotCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Današnji pregled po vrstama',
+              'Pregled po vrstama',
               style: Theme.of(context)
                   .textTheme
                   .titleMedium
                   ?.copyWith(fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Podaci od $measurementDate',
+              style: Theme.of(context).textTheme.bodyMedium,
             ),
             const SizedBox(height: 16),
             Row(

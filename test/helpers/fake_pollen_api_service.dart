@@ -97,6 +97,7 @@ class FakePollenApiService extends PollenApiService {
   Future<PaginatedResponse<Pollens>> fetchRecentPollensByLocation(
     int locationId, {
     String? dateAfter,
+    String page = '1',
   }) async {
     if (pollensFetchError != null) throw pollensFetchError!;
     return pollensResult;

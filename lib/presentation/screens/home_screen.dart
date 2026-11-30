@@ -124,6 +124,7 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     }
 
+    final measurementDate = viewModel.selectedDate;
     return RefreshIndicator(
       onRefresh: viewModel.fetchPollenData,
       child: SingleChildScrollView(
@@ -176,9 +177,11 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: _sectionSpacing),
             ],
 
-            if (viewModel.concentrations != null &&
-                viewModel.concentrations!.isNotEmpty) ...[
-              TodaySnapshotCard(items: _buildSnapshotItems(viewModel)),
+            if (measurementDate != null) ...[
+              TodaySnapshotCard(
+                items: _buildSnapshotItems(viewModel),
+                measurementDate: measurementDate,
+              ),
               const SizedBox(height: _sectionSpacing),
             ],
 

@@ -88,10 +88,12 @@ class PollenRepository {
   Future<PaginatedResponse<Pollens>> fetchRecentPollensByLocation(
     int locationId, {
     String? dateAfter,
+    String page = '1',
   }) async {
     final response = await _apiService.fetchRecentPollensByLocation(
       locationId,
       dateAfter: dateAfter,
+      page: page,
     );
     return response;
   }

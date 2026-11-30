@@ -132,7 +132,6 @@ void main() {
         makeConcentrations(id: 1, value: 0),
         makeConcentrations(id: 2, value: 0),
       ]);
-      // All zeros → no positive → snapshot skipped → state cleared
       expect(vm.getOverallStatus(), 'Nema koncentracije');
     });
   });
@@ -201,7 +200,6 @@ void main() {
         makeConcentrations(id: 1, value: 0),
         makeConcentrations(id: 2, value: 0),
       ]);
-      // All zeros → no positive snapshot → counts remain 0
       expect(vm.lowCount, 0);
       expect(vm.mediumCount, 0);
       expect(vm.highCount, 0);
@@ -261,6 +259,45 @@ void main() {
       expect(vm.lowCount, 1);
     });
 
+    test('uses the newest measurement when recent results span pages', () async {
+      fakeRepo.locationsResult = [makeLocations(id: 1)];
+      fakeRepo.concentrationsByIdsResult = [makeConcentrations(id: 1)];
+      fakeRepo.recentPollensByPage['1'] = makePaginatedResponse(
+        count: 501,
+        next: 'http://example.com/pollens/?location=1&page=2',
+        results: [makePollens(date: DateTime(2026, 9, 25), concentrationIds: [1])],
+      );
+      fakeRepo.recentPollensByPage['last'] = makePaginatedResponse(
+        count: 501,
+        previous: 'http://example.com/pollens/?location=1',
+        results: [makePollens(date: DateTime(2026, 11, 1), concentrationIds: [1])],
+      );
+
+      await vm.loadInitialData();
+
+      expect(vm.selectedDate, '01.11.2026.');
+    });
+
+    test('checks the preceding page when the newest rows have no readings', () async {
+      fakeRepo.locationsResult = [makeLocations(id: 1)];
+      fakeRepo.concentrationsByIdsResult = [makeConcentrations(id: 1)];
+      fakeRepo.recentPollensByPage['last'] = makePaginatedResponse(
+        count: 1001,
+        previous: 'http://example.com/pollens/?location=1&page=2',
+        results: [makePollens(date: DateTime(2026, 11, 1), concentrationIds: [])],
+      );
+      fakeRepo.recentPollensByPage['2'] = makePaginatedResponse(
+        count: 1001,
+        next: 'http://example.com/pollens/?location=1&page=3',
+        previous: 'http://example.com/pollens/?location=1',
+        results: [makePollens(date: DateTime(2026, 10, 31), concentrationIds: [1])],
+      );
+
+      await vm.loadInitialData();
+
+      expect(vm.selectedDate, '31.10.2026.');
+    });
+
     test('falls back to 2-year window when 1-year is also empty', () async {
       fakeRepo.locationsResult = [makeLocations(id: 1)];
       fakeRepo.pollensByLocationAndDateResult = makePaginatedResponse(results: []);
@@ -313,19 +350,15 @@ void main() {
       expect(vm.concentrations, isNull);
     });
 
-    test('skips pollen where all concentrations are zero', () async {
-      fakeRepo.locationsResult = [makeLocations(id: 1)];
-      fakeRepo.pollensByLocationAndDateResult = makePaginatedResponse(
-        count: 1,
-        results: [makePollens(id: 1, locationId: 1, concentrationIds: [1])],
+    test('keeps a measured zero and its date', () async {
+      await loadData(
+        concentrations: [makeConcentrations(id: 1, value: 0)],
+        pollenDate: DateTime(2026, 11, 1),
       );
-      fakeRepo.concentrationsByIdsResult = [makeConcentrations(id: 1, value: 0)];
-      fakeRepo.sitesResult = [];
 
-      await vm.fetchLocations();
-      await vm.fetchPollenData();
-
-      expect(vm.concentrations, isNull);
+      expect(vm.selectedDate, '01.11.2026.');
+      expect(vm.concentrations!.single.value, 0);
+      expect(fakeRepo.recentPollensByLocationCallCount, 0);
     });
 
     test('selects pollen with positive concentrations', () async {
@@ -351,11 +384,8 @@ void main() {
         allergens: [makeAllergen(id: 1, type: 1)],
         concentrations: [makeConcentrations(id: 1, allergenId: 1, value: 0)],
       );
-      // All zeros skipped → typeDataMap[1] should be 'Nema'
-      // But zeros skip the snapshot entirely → concentrations is null → typeDataMap empty
-      // Use a positive + a zero for a different allergen:
-      // ... This test needs at least one positive to populate concentrations.
-      // Reset with a positive conc for type 2 and check type 1 shows Nema.
+      expect(vm.typeDataMap[1]?.severity, 'Nema');
+
       final repo2 = FakePollenRepository();
       SharedPreferences.setMockInitialValues({});
       final vm2 = HomeViewModel(pollenRepository: repo2);
