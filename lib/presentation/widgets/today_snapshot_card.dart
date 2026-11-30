@@ -1,3 +1,6 @@
+// ABOUTME: Shows pollen levels by type with their measurement date.
+// ABOUTME: Distinguishes missing type readings from measured zero concentrations.
+
 import 'package:flutter/material.dart';
 
 /// Data for a single column in the today snapshot (e.g. Trees, Grasses, Weeds).
@@ -6,11 +9,13 @@ class SnapshotColumnItem {
     required this.icon,
     required this.label,
     required this.color,
+    required this.readingLabel,
   });
 
   final IconData icon;
   final String label;
   final Color color;
+  final String readingLabel;
 }
 
 /// Presents the measurement date and an overview by pollen type.
@@ -19,11 +24,13 @@ class TodaySnapshotCard extends StatelessWidget {
     super.key,
     required this.items,
     required this.measurementDate,
+    this.isHistorical = false,
   });
 
   /// Exactly three items: [Trees, Grasses, Weeds] in that order.
   final List<SnapshotColumnItem> items;
   final String measurementDate;
+  final bool isHistorical;
 
   @override
   Widget build(BuildContext context) {
@@ -37,16 +44,16 @@ class TodaySnapshotCard extends StatelessWidget {
           children: [
             Text(
               'Pregled po vrstama',
-              style: Theme.of(context)
-                  .textTheme
-                  .titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w600),
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 4),
             Text(
               'Podaci od $measurementDate',
               style: Theme.of(context).textTheme.bodyMedium,
             ),
+            if (isHistorical) const Text('Istorijski podaci'),
             const SizedBox(height: 16),
             Row(
               children: [
@@ -56,6 +63,7 @@ class TodaySnapshotCard extends StatelessWidget {
                       icon: items[0].icon,
                       label: items[0].label,
                       color: items[0].color,
+                      readingLabel: items[0].readingLabel,
                     ),
                   ),
                   if (items.length > 1) ...[
@@ -65,6 +73,7 @@ class TodaySnapshotCard extends StatelessWidget {
                         icon: items[1].icon,
                         label: items[1].label,
                         color: items[1].color,
+                        readingLabel: items[1].readingLabel,
                       ),
                     ),
                   ],
@@ -75,6 +84,7 @@ class TodaySnapshotCard extends StatelessWidget {
                         icon: items[2].icon,
                         label: items[2].label,
                         color: items[2].color,
+                        readingLabel: items[2].readingLabel,
                       ),
                     ),
                   ],
@@ -93,11 +103,13 @@ class _SnapshotColumn extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.color,
+    required this.readingLabel,
   });
 
   final IconData icon;
   final String label;
   final Color color;
+  final String readingLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -115,6 +127,12 @@ class _SnapshotColumn extends StatelessWidget {
             label,
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            readingLabel,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall,
           ),
         ],
       ),

@@ -98,11 +98,13 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildContent(BuildContext context, HomeViewModel viewModel) {
-    if (viewModel.isLoading) {
+    final hasLocations = viewModel.locations?.isNotEmpty ?? false;
+    final hasReading = viewModel.concentrations?.isNotEmpty ?? false;
+    if (viewModel.isLoading && !hasLocations) {
       return const LoadingState();
     }
 
-    if (viewModel.error != null) {
+    if (viewModel.error != null && !hasLocations) {
       return ErrorState(
         error: viewModel.error!,
         onRetry: viewModel.loadInitialData,
@@ -120,7 +122,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
     final measurementDate = viewModel.selectedDate;
     return RefreshIndicator(
-      onRefresh: viewModel.fetchPollenData,
+      onRefresh: viewModel.error != null
+          ? viewModel.loadInitialData
+          : viewModel.fetchPollenData,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -163,6 +167,36 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(height: _sectionSpacing),
 
+            if (viewModel.error case final error?) ...[
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(error.userMessage),
+                trailing: TextButton(
+                  onPressed: viewModel.isLoading
+                      ? null
+                      : viewModel.loadInitialData,
+                  child: const Text('Pokušaj ponovo'),
+                ),
+              ),
+              const SizedBox(height: _sectionSpacing),
+            ],
+
+            if (viewModel.isLoading ||
+                (viewModel.isLoadingPollenData && hasReading))
+              const LinearProgressIndicator(),
+
+            if (viewModel.isShowingSavedReading) ...[
+              const Text('Sačuvano merenje'),
+              const SizedBox(height: _sectionSpacing),
+            ],
+
+            if (!viewModel.isLoading &&
+                !viewModel.isLoadingPollenData &&
+                !hasReading) ...[
+              const EmptyState(title: 'Nema merenja za izabranu stanicu.'),
+              const SizedBox(height: _sectionSpacing),
+            ],
+
             if (isWaitingForStationData)
               const LoadingState(
                 message: 'Učitavanje podataka za izabranu lokaciju...',
@@ -177,10 +211,13 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: _sectionSpacing),
             ],
 
-            if (measurementDate != null) ...[
+            if (hasReading && measurementDate != null) ...[
               TodaySnapshotCard(
                 items: _buildSnapshotItems(viewModel),
                 measurementDate: measurementDate,
+                isHistorical:
+                    viewModel.isShowingHistoricalData &&
+                    (viewModel.siteData?.isNotEmpty ?? false),
               ),
               const SizedBox(height: _sectionSpacing),
             ],
@@ -267,22 +304,24 @@ class _HomeScreenState extends State<HomeScreen> {
 
   List<SnapshotColumnItem> _buildSnapshotItems(HomeViewModel viewModel) {
     final typeData = viewModel.typeDataMap;
+    SnapshotColumnItem item(int type, IconData icon, String label) {
+      final data = typeData[type];
+      return SnapshotColumnItem(
+        icon: icon,
+        label: label,
+        color: data?.color ?? Colors.grey,
+        readingLabel: switch (data) {
+          null => 'Nema merenja',
+          TypeSeverityData(concentration: 0) => '0 zrna/m³',
+          TypeSeverityData(:final severity) => severity,
+        },
+      );
+    }
+
     return [
-      SnapshotColumnItem(
-        icon: Icons.park,
-        label: 'Drveće',
-        color: typeData[1]?.color ?? Colors.grey,
-      ),
-      SnapshotColumnItem(
-        icon: Icons.grass,
-        label: 'Trave',
-        color: typeData[2]?.color ?? Colors.grey,
-      ),
-      SnapshotColumnItem(
-        icon: Icons.eco,
-        label: 'Korovi',
-        color: typeData[3]?.color ?? Colors.grey,
-      ),
+      item(1, Icons.park, 'Drveće'),
+      item(2, Icons.grass, 'Trave'),
+      item(3, Icons.eco, 'Korovi'),
     ];
   }
 
@@ -291,16 +330,18 @@ class _HomeScreenState extends State<HomeScreen> {
     HomeViewModel viewModel,
     Set<int> personalAllergenIds,
   ) {
-    if (viewModel.isLoadingPollenData) {
-      return const TopAllergensCardLoading();
-    }
-
     if (viewModel.allergens == null || viewModel.allergens!.isEmpty) {
       return const SizedBox.shrink();
     }
 
+    final allergensById = {
+      for (final allergen in viewModel.allergens!) allergen.id: allergen,
+    };
     final activeConcentrations = viewModel.concentrations!
-        .where((conc) => conc.value > 0)
+        .where(
+          (conc) =>
+              conc.value > 0 && allergensById.containsKey(conc.allergenId),
+        )
         .toList();
 
     if (activeConcentrations.isEmpty) {
@@ -324,10 +365,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final items = topAllergens.asMap().entries.map((entry) {
       final index = entry.key + 1;
       final conc = entry.value;
-      final allergen = viewModel.allergens!.firstWhere(
-        (a) => a.id == conc.allergenId,
-        orElse: () => viewModel.allergens!.first,
-      );
+      final allergen = allergensById[conc.allergenId]!;
       final color = SeverityHelper.allergenicityColorForConcentration(
         allergenicityIndex: allergen.allergenicityIndex,
         concentration: conc.value,

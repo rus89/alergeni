@@ -17,9 +17,11 @@ import 'package:udahni/core/helpers/level_helper.dart';
 import 'package:udahni/core/helpers/severity_helper.dart';
 import 'package:udahni/core/errors/app_error.dart';
 import 'package:udahni/data/repositories/pollen_repository.dart';
+import 'package:udahni/data/services/home_cache.dart';
 
 class HomeViewModel extends ChangeNotifier {
   final PollenRepository _pollenRepository;
+  final _cache = const HomeCache();
   static const String _selectedLocationIdKey = 'selected_location_id';
 
   List<Locations>? _locations;
@@ -32,7 +34,9 @@ class HomeViewModel extends ChangeNotifier {
   List<AllergenTypes>? _allergenTypes;
   List<Concentrations>? _concentrations;
   List<Site>? _siteData;
+  bool _isLoadingInitialData = false;
   bool _isLoadingPollenData = false;
+  bool _isShowingSavedReading = false;
   bool _isLocatingNearestLocation = false;
   String? selectedDate;
   bool _hasShownOffSeasonMessage = false;
@@ -48,7 +52,10 @@ class HomeViewModel extends ChangeNotifier {
   bool _isLoadingAllergenTypes = false;
 
   bool get isLoading =>
-      _isLoadingLocations || _isLoadingAllergens || _isLoadingAllergenTypes;
+      _isLoadingInitialData ||
+      _isLoadingLocations ||
+      _isLoadingAllergens ||
+      _isLoadingAllergenTypes;
 
   //--------------------------------------------------------------------------
   bool get isShowingHistoricalData {
@@ -60,7 +67,10 @@ class HomeViewModel extends ChangeNotifier {
 
   //--------------------------------------------------------------------------
   AppError? get error =>
-      _locationsError ?? _allergensError ?? _allergenTypesError ?? _pollenDataError;
+      _locationsError ??
+      _allergensError ??
+      _allergenTypesError ??
+      _pollenDataError;
   int get lowCount => _lowCount;
   int get mediumCount => _mediumCount;
   int get highCount => _highCount;
@@ -70,6 +80,7 @@ class HomeViewModel extends ChangeNotifier {
   List<AllergenTypes>? get allergenTypes => _allergenTypes;
   List<Site>? get siteData => _siteData;
   List<Concentrations>? get concentrations => _concentrations;
+  bool get isShowingSavedReading => _isShowingSavedReading;
   bool get isLoadingPollenData => _isLoadingPollenData;
   bool get isLocatingNearestLocation => _isLocatingNearestLocation;
   bool get hasShownOffSeasonMessage => _hasShownOffSeasonMessage;
@@ -86,18 +97,37 @@ class HomeViewModel extends ChangeNotifier {
 
   //--------------------------------------------------------------------------
   Future<void> loadInitialData() async {
-    await Future.wait([
-      fetchLocations(),
-      fetchAllergens(),
-      fetchAllergenTypes(),
-    ]);
+    if (_isLoadingInitialData) return;
+    _isLoadingInitialData = true;
+    notifyListeners();
+    try {
+      await _restoreHomeData();
+      await Future.wait([
+        fetchLocations(),
+        fetchAllergens(),
+        fetchAllergenTypes(),
+      ]);
 
-    _updateOffSeasonState();
-
-    // If we preselect a location on startup, load its pollen data as well.
-    if (_selectedLocation != null) {
-      await fetchPollenData();
+      _updateOffSeasonState();
+    } finally {
+      _isLoadingInitialData = false;
     }
+    // If we preselect a location on startup, load its pollen data as well.
+    if (_selectedLocation != null && !_isLoadingPollenData) {
+      await fetchPollenData();
+    } else {
+      notifyListeners();
+    }
+  }
+
+  Future<void> _restoreHomeData() async {
+    _allergens ??= await _cache.readAllergens();
+    if (_locations != null) return;
+    final locations = await _cache.readLocations();
+    if (locations == null || locations.isEmpty) return;
+
+    _applyLocations(locations, await _readSavedLocationId());
+    await _restorePollenReading(_selectedLocation!.id, _pollenRequestId);
   }
 
   //--------------------------------------------------------------------------
@@ -108,27 +138,31 @@ class HomeViewModel extends ChangeNotifier {
       notifyListeners();
 
       final locations = await _pollenRepository.fetchLocations();
-      int? preferredLocationId = _selectedLocation?.id;
-      preferredLocationId ??= await _readSavedLocationId();
-
-      _locations = locations;
-      final preferredLocation = preferredLocationId == null
-          ? null
-          : _findLocationById(locations, preferredLocationId);
-      _setSelectedLocation(
-        preferredLocation ?? (locations.isEmpty ? null : locations.first),
-      );
+      if (locations.isEmpty && (_locations?.isNotEmpty ?? false)) return;
+      final savedLocationId = _selectedLocation == null
+          ? await _readSavedLocationId()
+          : null;
+      _applyLocations(locations, savedLocationId);
 
       if (_selectedLocation != null) {
         unawaited(_saveSelectedLocationId(_selectedLocation!.id));
+        await _cache.saveLocations(locations);
       }
-      _isLoadingLocations = false;
-      notifyListeners();
     } catch (e) {
       _locationsError = e is AppError ? e : AppError.fromException(e);
+    } finally {
       _isLoadingLocations = false;
       notifyListeners();
     }
+  }
+
+  void _applyLocations(List<Locations> locations, int? savedLocationId) {
+    _locations = locations;
+    final preferredId = _selectedLocation?.id ?? savedLocationId;
+    final preferredLocation = preferredId == null
+        ? null
+        : _findLocationById(locations, preferredId);
+    _setSelectedLocation(preferredLocation ?? locations.firstOrNull);
   }
 
   //--------------------------------------------------------------------------
@@ -139,17 +173,19 @@ class HomeViewModel extends ChangeNotifier {
       notifyListeners();
 
       final allergens = await _pollenRepository.fetchAllergens();
-
-      _allergens = allergens;
-      _isLoadingAllergens = false;
-      notifyListeners();
-      return allergens;
+      if (allergens.isNotEmpty) {
+        _allergens = allergens;
+        await _cache.saveAllergens(allergens);
+      } else {
+        _allergens ??= allergens;
+      }
     } catch (e) {
       _allergensError = e is AppError ? e : AppError.fromException(e);
+    } finally {
       _isLoadingAllergens = false;
       notifyListeners();
-      return _allergens ?? [];
     }
+    return _allergens ?? [];
   }
 
   //--------------------------------------------------------------------------
@@ -219,10 +255,13 @@ class HomeViewModel extends ChangeNotifier {
 
     _isLoadingPollenData = true;
     _pollenDataError = null;
+    _isShowingSavedReading = _concentrations != null;
     notifyListeners();
+    final restoreReading = _restorePollenReading(locationId, requestId);
     try {
       await Future.wait([
-        _fetchPollenConcentrationData(locationId, requestId),
+        restoreReading,
+        _fetchPollenConcentrationData(locationId, requestId, restoreReading),
         _fetchSiteData(locationId, requestId),
       ]);
     } catch (e) {
@@ -241,27 +280,33 @@ class HomeViewModel extends ChangeNotifier {
   Future<void> _fetchPollenConcentrationData(
     int locationId,
     int requestId,
+    Future<void> restoreReading,
   ) async {
     final snapshot = await _fetchPreferredSnapshotForLocation(
       locationId: locationId,
       today: DateTime.now(),
     );
+    await restoreReading;
     if (requestId != _pollenRequestId) return;
 
-    if (snapshot == null) {
-      _clearSelectedPollenState();
+    if (snapshot == null ||
+        (_pollenDate?.isAfter(snapshot.pollen.date) ?? false)) {
       return;
     }
 
-    _updateSeverityCounts(snapshot.concentrations);
-    _updateSelectedPollenState(
-      pollen: snapshot.pollen,
-      concentrations: snapshot.concentrations,
-    );
+    _showPollenReading(snapshot, isSaved: false);
+    await _cache.saveReading(snapshot);
+  }
+
+  Future<void> _restorePollenReading(int locationId, int requestId) async {
+    if (_concentrations != null) return;
+    final reading = await _cache.readReading(locationId);
+    if (requestId != _pollenRequestId || reading == null) return;
+    _showPollenReading(reading, isSaved: true);
   }
 
   //--------------------------------------------------------------------------
-  Future<_PollenSnapshot?> _fetchPreferredSnapshotForLocation({
+  Future<PollenReading?> _fetchPreferredSnapshotForLocation({
     required int locationId,
     required DateTime today,
   }) async {
@@ -280,7 +325,7 @@ class HomeViewModel extends ChangeNotifier {
   }
 
   //--------------------------------------------------------------------------
-  Future<_PollenSnapshot?> _fetchRecentSnapshot(
+  Future<PollenReading?> _fetchRecentSnapshot(
     int locationId,
     String dateAfter,
   ) async {
@@ -308,7 +353,7 @@ class HomeViewModel extends ChangeNotifier {
   }
 
   //--------------------------------------------------------------------------
-  Future<_PollenSnapshot?> _selectLatestMeasuredSnapshot(
+  Future<PollenReading?> _selectLatestMeasuredSnapshot(
     List<Pollens> pollens,
     int locationId,
   ) async {
@@ -323,10 +368,13 @@ class HomeViewModel extends ChangeNotifier {
         pollen.concentrationIds,
       );
       final concentrations = response
-          .where((concentration) => concentration.pollenId == pollen.id)
+          .where(
+            (concentration) =>
+                concentration.pollenId == pollen.id && concentration.value >= 0,
+          )
           .toList();
-      if (concentrations.any((concentration) => concentration.value >= 0)) {
-        return _PollenSnapshot(pollen: pollen, concentrations: concentrations);
+      if (concentrations.isNotEmpty) {
+        return PollenReading(pollen: pollen, concentrations: concentrations);
       }
     }
 
@@ -338,17 +386,18 @@ class HomeViewModel extends ChangeNotifier {
     _concentrations = null;
     selectedDate = null;
     _pollenDate = null;
+    _isShowingSavedReading = false;
     _updateSeverityCounts(const []);
   }
 
   //--------------------------------------------------------------------------
-  void _updateSelectedPollenState({
-    required Pollens pollen,
-    required List<Concentrations> concentrations,
-  }) {
-    _concentrations = concentrations;
-    _pollenDate = pollen.date;
-    selectedDate = _formatDisplayDate(pollen.date);
+  void _showPollenReading(PollenReading reading, {required bool isSaved}) {
+    _concentrations = reading.concentrations;
+    _pollenDate = reading.pollen.date;
+    selectedDate = _formatDisplayDate(reading.pollen.date);
+    _isShowingSavedReading = isSaved;
+    _updateSeverityCounts(reading.concentrations);
+    notifyListeners();
   }
 
   //--------------------------------------------------------------------------
@@ -493,46 +542,42 @@ class HomeViewModel extends ChangeNotifier {
       final allergensForType = <AllergenWithConcentration>[];
 
       for (var conc in _concentrations!) {
-        if (conc.value == 0) continue;
-
         final allergen = _allergens!.cast<Allergen?>().firstWhere(
           (a) => a!.id == conc.allergenId,
           orElse: () => null,
         );
         if (allergen != null && allergen.type == typeId) {
-          allergensForType.add(
-            AllergenWithConcentration(allergen, conc.value),
-          );
+          allergensForType.add(AllergenWithConcentration(allergen, conc.value));
         }
       }
 
-      if (allergensForType.isEmpty) {
-        result[typeId] = const TypeSeverityData(
-          severity: 'Nema',
-          color: Colors.grey,
-          allergenicityLabel: '',
-        );
-      } else {
-        allergensForType.sort((a, b) {
-          final dangerA = a.concentration * a.allergen.allergenicityIndex;
-          final dangerB = b.concentration * b.allergen.allergenicityIndex;
-          return dangerB.compareTo(dangerA);
-        });
+      if (allergensForType.isEmpty) continue;
 
-        final mostDangerous = allergensForType.first;
-        result[typeId] = TypeSeverityData(
-          severity: SeverityHelper.concentrationLabel(
-            mostDangerous.concentration,
-          ),
-          color: SeverityHelper.allergenicityColorForConcentration(
-            allergenicityIndex: mostDangerous.allergen.allergenicityIndex,
-            concentration: mostDangerous.concentration,
-          ),
-          allergenicityLabel: SeverityHelper.allergenicityLabel(
-            mostDangerous.allergen.allergenicityIndex,
-          ),
-        );
-      }
+      allergensForType.sort((a, b) {
+        final dangerA = a.concentration * a.allergen.allergenicityIndex;
+        final dangerB = b.concentration * b.allergen.allergenicityIndex;
+        final byDanger = dangerB.compareTo(dangerA);
+        return byDanger == 0
+            ? b.concentration.compareTo(a.concentration)
+            : byDanger;
+      });
+
+      final mostDangerous = allergensForType.first;
+      final concentration = mostDangerous.concentration;
+      final allergenicityIndex = mostDangerous.allergen.allergenicityIndex;
+      result[typeId] = TypeSeverityData(
+        concentration: concentration,
+        severity: SeverityHelper.concentrationLabel(concentration),
+        color: concentration == 0
+            ? Colors.grey
+            : SeverityHelper.allergenicityColorForConcentration(
+                allergenicityIndex: allergenicityIndex,
+                concentration: concentration,
+              ),
+        allergenicityLabel: concentration == 0
+            ? ''
+            : SeverityHelper.allergenicityLabel(allergenicityIndex),
+      );
     }
 
     return result;
@@ -614,13 +659,6 @@ class HomeViewModel extends ChangeNotifier {
   }
 }
 
-class _PollenSnapshot {
-  final Pollens pollen;
-  final List<Concentrations> concentrations;
-
-  const _PollenSnapshot({required this.pollen, required this.concentrations});
-}
-
 class AllergenWithConcentration {
   final Allergen allergen;
   final int concentration;
@@ -629,11 +667,13 @@ class AllergenWithConcentration {
 }
 
 class TypeSeverityData {
+  final int concentration;
   final String severity;
   final Color color;
   final String allergenicityLabel;
 
   const TypeSeverityData({
+    required this.concentration,
     required this.severity,
     required this.color,
     required this.allergenicityLabel,

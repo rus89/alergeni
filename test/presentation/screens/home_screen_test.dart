@@ -8,6 +8,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:udahni/core/services/onboarding_service.dart';
+import 'package:udahni/core/errors/app_error.dart';
+import 'package:udahni/data/models/paginated_response.dart';
+import 'package:udahni/data/models/pollens.dart';
+import 'package:udahni/presentation/widgets/today_snapshot_card.dart';
+import 'package:udahni/presentation/widgets/top_allergens_card.dart';
 import 'package:udahni/data/models/locations.dart';
 import 'package:udahni/data/models/site.dart';
 import 'package:udahni/presentation/screens/home_screen.dart';
@@ -31,6 +36,22 @@ class _HomeViewModelWithLocationResult extends HomeViewModel {
 
 class _HomeRepository extends FakePollenRepository {
   Future<List<Site>>? secondStationSites;
+  Object? measurementError;
+  Future<List<Locations>>? pendingLocations;
+
+  @override
+  Future<List<Locations>> fetchLocations() =>
+      pendingLocations ?? super.fetchLocations();
+
+  @override
+  Future<PaginatedResponse<Pollens>> fetchPollensByLocationAndDate(
+    int locationId,
+    String date, {
+    int page = 1,
+  }) async {
+    if (measurementError != null) throw measurementError!;
+    return super.fetchPollensByLocationAndDate(locationId, date, page: page);
+  }
 
   @override
   Future<List<Site>> fetchSites({required int locationId}) {
@@ -82,6 +103,74 @@ Future<void> _showHome(WidgetTester tester, HomeViewModel viewModel) async {
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
+  testWidgets('keeps station and saved reading visible after refresh failure', (
+    tester,
+  ) async {
+    final repository = _repository();
+    final viewModel = HomeViewModel(pollenRepository: repository);
+    await _showHome(tester, viewModel);
+    final date = viewModel.selectedDate;
+
+    repository.measurementError = const NoInternetError();
+    await viewModel.fetchPollenData();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LocationSelectorCard), findsOneWidget);
+    expect(find.byType(TodaySnapshotCard), findsOneWidget);
+    expect(find.byType(TopAllergensCard), findsOneWidget);
+    expect(find.text('Podaci od $date'), findsOneWidget);
+    expect(find.text('Sačuvano merenje'), findsOneWidget);
+    expect(find.text('Pokušaj ponovo'), findsOneWidget);
+
+    repository.measurementError = null;
+    await tester.tap(find.text('Pokušaj ponovo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pokušaj ponovo'), findsNothing);
+  });
+
+  testWidgets('distinguishes measured zero from missing pollen types', (
+    tester,
+  ) async {
+    final repository = _repository()
+      ..concentrationsByIdsResult = [makeConcentrations(value: 0)];
+    await _showHome(tester, HomeViewModel(pollenRepository: repository));
+
+    expect(find.text('0 zrna/m³'), findsOneWidget);
+    expect(find.text('Nema merenja'), findsNWidgets(2));
+  });
+
+  testWidgets('keeps saved allergens visible during a metadata refresh', (
+    tester,
+  ) async {
+    final repository = _repository();
+    final viewModel = HomeViewModel(pollenRepository: repository);
+    await _showHome(tester, viewModel);
+    final pendingLocations = Completer<List<Locations>>();
+    repository.pendingLocations = pendingLocations.future;
+    final refresh = viewModel.loadInitialData();
+    await tester.pump();
+
+    expect(find.byType(LocationSelectorCard), findsOneWidget);
+    expect(find.byType(TodaySnapshotCard), findsOneWidget);
+    expect(find.byType(TopAllergensCard), findsOneWidget);
+
+    pendingLocations.complete(repository.locationsResult);
+    await refresh;
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('shows missing station readings alongside a weekly summary', (
+    tester,
+  ) async {
+    final repository = _repository()
+      ..pollensByLocationAndDateResult = makePaginatedResponse<Pollens>();
+    await _showHome(tester, HomeViewModel(pollenRepository: repository));
+
+    expect(find.byType(WeeklySummaryCard), findsOneWidget);
+    expect(find.text('Nema merenja za izabranu stanicu.'), findsOneWidget);
+    expect(find.byType(TodaySnapshotCard), findsNothing);
+  });
+
   testWidgets('labels measured concentrations in grains per cubic metre', (
     tester,
   ) async {
@@ -118,6 +207,13 @@ void main() {
     expect(
       find.descendant(of: summary, matching: find.text('Istorijski podaci')),
       findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(TodaySnapshotCard),
+        matching: find.text('Istorijski podaci'),
+      ),
+      findsOneWidget,
     );
   });
 

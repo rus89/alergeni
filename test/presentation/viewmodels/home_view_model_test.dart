@@ -103,6 +103,99 @@ void main() {
   });
 
   group('station data', () {
+    test(
+      'restores each station reading and the picker after an offline restart',
+      () async {
+        final stations = [
+          makeLocations(),
+          makeLocations(id: 2, name: 'Novi Sad'),
+        ];
+        final online = _DeferredStationRepository()
+          ..locationsResult = stations
+          ..allergensResult = [makeAllergen()];
+        final beforeRestart = HomeViewModel(pollenRepository: online);
+
+        online.pollensByLocationAndDateResult = makePaginatedResponse(
+          results: [
+            makePollens(concentrationIds: [1], date: DateTime(2026, 5, 5)),
+          ],
+        );
+        online.concentrationsByIdsResult = [makeConcentrations(value: 0)];
+        await beforeRestart.loadInitialData();
+
+        online.pollensByLocationAndDateResult = makePaginatedResponse(
+          results: [
+            makePollens(
+              id: 2,
+              locationId: 2,
+              concentrationIds: [2],
+              date: DateTime(2026, 6, 6),
+            ),
+          ],
+        );
+        online.concentrationsByIdsResult = [
+          makeConcentrations(id: 2, pollenId: 2, value: 15),
+        ];
+        beforeRestart.selectLocation(stations.last);
+        await Future<void>.delayed(Duration.zero);
+
+        final prefs = await SharedPreferences.getInstance();
+        SharedPreferences.setMockInitialValues({
+          for (final key in prefs.getKeys()) key: prefs.get(key)!,
+        });
+        final offline = _DeferredStationRepository()
+          ..locationsError = const NoInternetError()
+          ..allergensError = const NoInternetError()
+          ..pollensError = const NoInternetError();
+        final afterRestart = HomeViewModel(pollenRepository: offline);
+        await afterRestart.loadInitialData();
+
+        expect(afterRestart.locations, stations);
+        expect(afterRestart.selectedLocation?.id, 2);
+        expect(afterRestart.selectedDate, '06.06.2026.');
+        expect(afterRestart.concentrations?.single.value, 15);
+        expect(afterRestart.allergens?.single.id, makeAllergen().id);
+
+        afterRestart.selectLocation(afterRestart.locations!.first);
+        await Future<void>.delayed(Duration.zero);
+        expect(afterRestart.selectedDate, '05.05.2026.');
+        expect(afterRestart.concentrations?.single.value, 0);
+      },
+    );
+
+    test(
+      'an empty or older refresh retains the latest successful reading',
+      () async {
+        final newestPollen = makePollens(
+          concentrationIds: [1],
+          date: DateTime(2026, 6, 1),
+        );
+        fakeRepo.locationsResult = [makeLocations()];
+        fakeRepo.pollensByLocationAndDateResult = makePaginatedResponse(
+          results: [newestPollen],
+        );
+        fakeRepo.concentrationsByIdsResult = [makeConcentrations(value: 15)];
+        await vm.loadInitialData();
+
+        fakeRepo.pollensByLocationAndDateResult = makePaginatedResponse(
+          results: [],
+        );
+        await vm.fetchPollenData();
+        expect(vm.selectedDate, '01.06.2026.');
+        expect(vm.concentrations?.single.value, 15);
+
+        fakeRepo.recentPollensByLocationResult = makePaginatedResponse(
+          results: [
+            makePollens(concentrationIds: [1], date: DateTime(2026, 5, 1)),
+          ],
+        );
+        fakeRepo.concentrationsByIdsResult = [makeConcentrations(value: 0)];
+        await vm.fetchPollenData();
+        expect(vm.selectedDate, '01.06.2026.');
+        expect(vm.concentrations?.single.value, 15);
+      },
+    );
+
     test('clears the previous station and ignores its late results', () async {
       final firstStation = makeLocations(id: 1);
       final secondStation = makeLocations(id: 2);
@@ -714,6 +807,7 @@ void main() {
 class _DeferredStationRepository extends FakePollenRepository {
   final pollensByStation = <int, Future<PaginatedResponse<Pollens>>>{};
   final sitesByStation = <int, Future<List<Site>>>{};
+  Object? pollensError;
 
   @override
   Future<PaginatedResponse<Pollens>> fetchPollensByLocationAndDate(
@@ -721,6 +815,7 @@ class _DeferredStationRepository extends FakePollenRepository {
     String date, {
     int page = 1,
   }) {
+    if (pollensError != null) return Future.error(pollensError!);
     return pollensByStation[locationId] ??
         super.fetchPollensByLocationAndDate(locationId, date, page: page);
   }

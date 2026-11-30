@@ -169,3 +169,7 @@ Pollen records with no concentration IDs provide no readings. The API can also r
 ## 2026-11-30 — Home station attribution
 
 Home clears station data on a station change and publishes results only for the latest request. Pollen and weekly summary records carry a location ID, and each concentration carries its pollen record ID. The weekly share needs daily measurements for the station and reporting week.
+
+## 2026-11-30 — Home readings during outages
+
+Home stores the station directory, allergen labels, and each station's latest measured daily snapshot in SharedPreferences. The station picker and saved measurement appear before the network refresh completes. Empty, older, and failed refreshes preserve the last available reading. The measurement date drives the existing historical label. Weekly summaries are fetched separately.
