@@ -1,0 +1,179 @@
+// ABOUTME: Verifies Home presents station summaries and measurement units accurately.
+// ABOUTME: Covers daily fallback labels and delayed nearest-station feedback.
+
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:udahni/core/services/onboarding_service.dart';
+import 'package:udahni/data/models/locations.dart';
+import 'package:udahni/data/models/site.dart';
+import 'package:udahni/presentation/screens/home_screen.dart';
+import 'package:udahni/presentation/viewmodels/home_view_model.dart';
+import 'package:udahni/presentation/viewmodels/personal_allergen_view_model.dart';
+import 'package:udahni/presentation/widgets/location_selector_card.dart';
+import 'package:udahni/presentation/widgets/weekly_summary_card.dart';
+
+import '../../helpers/fake_onboarding_service.dart';
+import '../../helpers/fake_pollen_repository.dart';
+import '../../helpers/test_data.dart';
+
+class _HomeViewModelWithLocationResult extends HomeViewModel {
+  _HomeViewModelWithLocationResult({required super.pollenRepository});
+
+  final locationResult = Completer<Locations>();
+
+  @override
+  Future<Locations> selectNearestLocationFromDevice() => locationResult.future;
+}
+
+class _HomeRepository extends FakePollenRepository {
+  Future<List<Site>>? secondStationSites;
+
+  @override
+  Future<List<Site>> fetchSites({required int locationId}) {
+    if (locationId == 2 && secondStationSites != null) {
+      return secondStationSites!;
+    }
+    return super.fetchSites(locationId: locationId);
+  }
+}
+
+_HomeRepository _repository({bool hasWeeklySummary = true}) {
+  return _HomeRepository()
+    ..locationsResult = [
+      makeLocations(),
+      makeLocations(id: 2, name: 'Novi Sad'),
+    ]
+    ..allergensResult = [makeAllergen()]
+    ..allergenTypesResult = [makeAllergenTypes()]
+    ..pollensByLocationAndDateResult = makePaginatedResponse(
+      results: [
+        makePollens(
+          date: DateTime.now().subtract(const Duration(days: 30)),
+          concentrationIds: [1],
+        ),
+      ],
+    )
+    ..concentrationsByIdsResult = [makeConcentrations(value: 30)]
+    ..sitesResult = hasWeeklySummary ? [makeSite()] : [];
+}
+
+Future<void> _showHome(WidgetTester tester, HomeViewModel viewModel) async {
+  final onboarding = FakeOnboardingService();
+  await onboarding.markScreenVisited(OnboardingService.homeKey);
+  viewModel.hasShownOffSeasonMessage = true;
+  await viewModel.loadInitialData();
+  await tester.pumpWidget(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider<HomeViewModel>.value(value: viewModel),
+        ChangeNotifierProvider(create: (_) => PersonalAllergenViewModel()),
+        Provider<OnboardingService>.value(value: onboarding),
+      ],
+      child: const MaterialApp(home: Scaffold(body: HomeScreen())),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  testWidgets('labels measured concentrations in grains per cubic metre', (
+    tester,
+  ) async {
+    await _showHome(tester, HomeViewModel(pollenRepository: _repository()));
+
+    expect(find.text('Koncentracija (zrna/m³)'), findsOneWidget);
+    expect(find.text('Koncentracija (µg/m³)'), findsNothing);
+  });
+
+  testWidgets('weekly summary shows station and risk without a percentage', (
+    tester,
+  ) async {
+    await _showHome(tester, HomeViewModel(pollenRepository: _repository()));
+
+    final summary = find.byType(WeeklySummaryCard);
+    expect(
+      find.descendant(of: summary, matching: find.text('Beograd')),
+      findsOneWidget,
+    );
+    expect(find.text('Nedelja 14'), findsOneWidget);
+    expect(find.textContaining('Ukupna kategorija rizika'), findsOneWidget);
+    expect(find.textContaining('% povišenih nivoa'), findsNothing);
+    expect(
+      find.text('Udeo dana sa povišenim koncentracijama u ovoj nedelji.'),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: summary,
+        matching: find.byType(LinearProgressIndicator),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: summary, matching: find.text('Istorijski podaci')),
+      findsNothing,
+    );
+  });
+
+  testWidgets(
+    'daily fallback identifies the measurement and its historical date',
+    (tester) async {
+      final viewModel = HomeViewModel(
+        pollenRepository: _repository(hasWeeklySummary: false),
+      );
+      await _showHome(tester, viewModel);
+
+      expect(find.text('Poslednje merenje'), findsOneWidget);
+      expect(find.text('Nedeljni pregled'), findsNothing);
+      expect(find.text(viewModel.selectedDate!), findsOneWidget);
+      expect(find.text('Istorijski podaci'), findsOneWidget);
+    },
+  );
+
+  testWidgets('omits delayed nearest-station feedback after manual selection', (
+    tester,
+  ) async {
+    final viewModel = _HomeViewModelWithLocationResult(
+      pollenRepository: _repository(),
+    );
+    await _showHome(tester, viewModel);
+
+    await tester.tap(find.byTooltip('Koristi moju lokaciju'));
+    final selector = tester.widget<LocationSelectorCard>(
+      find.byType(LocationSelectorCard),
+    );
+    selector.onLocationChanged!(viewModel.locations!.last);
+    await tester.pumpAndSettle();
+    viewModel.locationResult.complete(viewModel.locations!.first);
+    await tester.pumpAndSettle();
+
+    expect(viewModel.selectedLocation!.name, 'Novi Sad');
+    expect(find.text('Izabrana je najbliža lokacija: Beograd'), findsNothing);
+  });
+
+  testWidgets('keeps the selected station visible while its data loads', (
+    tester,
+  ) async {
+    final pendingSites = Completer<List<Site>>();
+    final repository = _repository()..secondStationSites = pendingSites.future;
+    final viewModel = HomeViewModel(pollenRepository: repository);
+    await _showHome(tester, viewModel);
+
+    viewModel.selectLocation(viewModel.locations!.last);
+    await tester.pump();
+
+    expect(find.text('Novi Sad'), findsOneWidget);
+    expect(find.text('Beograd'), findsNothing);
+    expect(find.byType(WeeklySummaryCard), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+    pendingSites.complete([]);
+    await tester.pumpAndSettle();
+  });
+}

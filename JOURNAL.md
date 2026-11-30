@@ -120,3 +120,7 @@ Largest files that may need attention:
 The public pollen API orders results by date from oldest to newest. For Zeleno Brdo, the first page of the recent window ended on 25 September 2026, while `page=last` contained the 1 November measurement. The home screen starts recent searches on the last page and follows the previous-page link when necessary. The API sometimes omits `page` in the link back to page 1.
 
 Pollen records with no concentration IDs provide no readings. The API can also report an explicit zero, which the home screen displays with its measurement date.
+
+## 2026-11-30 — Home station attribution
+
+Home clears station data on a station change and publishes results only for the latest request. Pollen and weekly summary records carry a location ID, and each concentration carries its pollen record ID. The weekly share needs daily measurements for the station and reporting week.

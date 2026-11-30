@@ -1,6 +1,9 @@
+// ABOUTME: Presents a station's weekly pollen category or latest measured status.
+// ABOUTME: Labels the reporting period and identifies historical measurements.
+
 import 'package:flutter/material.dart';
 
-/// Presentational card showing weekly pollen summary: location, risk category, and percentage of elevated levels.
+/// Presentational card showing a station's pollen category and reporting period.
 class WeeklySummaryCard extends StatelessWidget {
   const WeeklySummaryCard({
     super.key,
@@ -9,7 +12,7 @@ class WeeklySummaryCard extends StatelessWidget {
     required this.statusColor,
     required this.weekOrDateLabel,
     required this.isShowingHistoricalData,
-    required this.percentage,
+    required this.isWeeklySummary,
   });
 
   final String locationName;
@@ -17,7 +20,7 @@ class WeeklySummaryCard extends StatelessWidget {
   final Color statusColor;
   final String weekOrDateLabel;
   final bool isShowingHistoricalData;
-  final String percentage;
+  final bool isWeeklySummary;
 
   @override
   Widget build(BuildContext context) {
@@ -49,28 +52,28 @@ class WeeklySummaryCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Nedeljni pregled',
+                      isWeeklySummary
+                          ? 'Nedeljni pregled'
+                          : 'Poslednje merenje',
                       style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                            color: Colors.white70,
-                            fontWeight: FontWeight.w500,
-                          ),
+                        color: Colors.white70,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       locationName,
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w600,
-                          ),
+                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Row(
                       children: [
                         Text(
                           weekOrDateLabel,
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodyMedium
+                          style: Theme.of(context).textTheme.bodyMedium
                               ?.copyWith(color: Colors.white70),
                         ),
                         if (isShowingHistoricalData) ...[
@@ -95,9 +98,7 @@ class WeeklySummaryCard extends StatelessWidget {
                                 const SizedBox(width: 4),
                                 Text(
                                   'Istorijski podaci',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .bodySmall
+                                  style: Theme.of(context).textTheme.bodySmall
                                       ?.copyWith(color: Colors.white70),
                                 ),
                               ],
@@ -116,34 +117,9 @@ class WeeklySummaryCard extends StatelessWidget {
           Text(
             'Ukupna kategorija rizika: $overallStatus',
             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w500,
-                ),
-          ),
-          const SizedBox(height: 12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: LinearProgressIndicator(
-              minHeight: 8,
-              value: double.parse(percentage) / 100,
-              backgroundColor: Colors.white24,
-              valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+              color: Colors.white,
+              fontWeight: FontWeight.w500,
             ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            '$percentage% povišenih nivoa',
-            style: Theme.of(context)
-                .textTheme
-                .bodySmall
-                ?.copyWith(color: Colors.white70),
-          ),
-          Text(
-            'Udeo dana sa povišenim koncentracijama u ovoj nedelji.',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Colors.white54,
-                  fontSize: 11,
-                ),
           ),
         ],
       ),
