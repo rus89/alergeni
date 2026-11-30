@@ -42,14 +42,7 @@ class _MainScreenState extends State<MainScreen> {
           IconButton(
             icon: const Icon(Icons.settings_outlined),
             tooltip: 'Profil i podešavanja',
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  fullscreenDialog: true,
-                  builder: (_) => const ProfileSettingsScreen(),
-                ),
-              );
-            },
+            onPressed: () => ProfileSettingsScreen.open(context),
           ),
         ],
       ),

@@ -7,6 +7,9 @@ import 'package:udahni/core/errors/app_error.dart';
 import 'package:udahni/core/helpers/level_helper.dart';
 import 'package:udahni/core/helpers/severity_helper.dart';
 import 'package:udahni/core/services/onboarding_service.dart';
+import 'package:udahni/data/models/allergen.dart';
+import 'package:udahni/data/models/concentrations.dart';
+import 'package:udahni/presentation/screens/profile_settings_screen.dart';
 import 'package:udahni/presentation/viewmodels/home_view_model.dart';
 import 'package:udahni/presentation/viewmodels/personal_allergen_view_model.dart';
 import 'package:udahni/presentation/widgets/empty_state.dart';
@@ -14,6 +17,7 @@ import 'package:udahni/presentation/widgets/error_state.dart';
 import 'package:udahni/presentation/widgets/hint_card.dart';
 import 'package:udahni/presentation/widgets/loading_state.dart';
 import 'package:udahni/presentation/widgets/location_selector_card.dart';
+import 'package:udahni/presentation/widgets/personal_allergens_card.dart';
 import 'package:udahni/presentation/widgets/today_snapshot_card.dart';
 import 'package:udahni/presentation/widgets/top_allergens_card.dart';
 import 'package:udahni/presentation/widgets/weekly_summary_card.dart';
@@ -121,6 +125,18 @@ class _HomeScreenState extends State<HomeScreen> {
         (viewModel.siteData == null || viewModel.siteData!.isEmpty);
 
     final measurementDate = viewModel.selectedDate;
+    final personalAllergenIds = context
+        .watch<PersonalAllergenViewModel>()
+        .selectedAllergenIds;
+    final allergensById = {
+      for (final allergen in viewModel.allergens ?? const <Allergen>[])
+        allergen.id: allergen,
+    };
+    final concentrationsByAllergenId = {
+      for (final reading
+          in viewModel.concentrations ?? const <Concentrations>[])
+        reading.allergenId: reading.value,
+    };
     return RefreshIndicator(
       onRefresh: viewModel.error != null
           ? viewModel.loadInitialData
@@ -222,12 +238,27 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: _sectionSpacing),
             ],
 
-            if (viewModel.concentrations != null &&
-                viewModel.concentrations!.isNotEmpty) ...[
+            PersonalAllergensCard(
+              items: [
+                for (final id in personalAllergenIds)
+                  (
+                    name: allergensById[id]?.localizedName ?? 'Alergen #$id',
+                    concentration: concentrationsByAllergenId[id],
+                  ),
+              ],
+              measurementDate: measurementDate,
+              isLoading:
+                  measurementDate == null &&
+                  (viewModel.isLoading || viewModel.isLoadingPollenData),
+              onChooseAllergens: () => ProfileSettingsScreen.open(context),
+            ),
+            const SizedBox(height: _sectionSpacing),
+
+            if (hasReading) ...[
               _buildTopAllergensSection(
-                context,
                 viewModel,
-                context.watch<PersonalAllergenViewModel>().selectedAllergenIds,
+                allergensById,
+                personalAllergenIds,
               ),
               const SizedBox(height: _sectionSpacing),
             ],
@@ -326,17 +357,14 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildTopAllergensSection(
-    BuildContext context,
     HomeViewModel viewModel,
+    Map<int, Allergen> allergensById,
     Set<int> personalAllergenIds,
   ) {
-    if (viewModel.allergens == null || viewModel.allergens!.isEmpty) {
+    if (allergensById.isEmpty) {
       return const SizedBox.shrink();
     }
 
-    final allergensById = {
-      for (final allergen in viewModel.allergens!) allergen.id: allergen,
-    };
     final activeConcentrations = viewModel.concentrations!
         .where(
           (conc) =>

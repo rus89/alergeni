@@ -177,3 +177,7 @@ Home stores the station directory, allergen labels, and each station's latest me
 ## 2026-11-30 — Map station summaries and search
 
 Weekly summaries use the per-station `/api/site/{id}/` endpoint. The map runs up to four requests at a time. A station opened from a marker or the searchable list takes the next slot, followed by the saved Home station, stations in the current viewport, and remaining stations. Each successful response updates its marker. Successful empty responses are cached and failed requests can be retried from station details. Opening details from the list preserves the saved Home station.
+
+## 2026-11-30 — Saved allergens on Home
+
+Moji alergeni joins saved allergen IDs with the selected station's daily snapshot and uses its measurement date. A measured zero displays as `0 zrna/m³`. An absent reading displays as `Nema podataka`. The section retains saved selections while a station loads, and its empty state opens the profile's allergen settings.

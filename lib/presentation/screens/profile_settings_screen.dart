@@ -17,6 +17,15 @@ import 'package:udahni/presentation/widgets/hint_card.dart';
 class ProfileSettingsScreen extends StatefulWidget {
   const ProfileSettingsScreen({super.key});
 
+  static void open(BuildContext context) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (_) => const ProfileSettingsScreen(),
+      ),
+    );
+  }
+
   @override
   State<ProfileSettingsScreen> createState() => _ProfileSettingsScreenState();
 }
