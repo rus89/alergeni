@@ -59,6 +59,10 @@ app.*.map.json
 !/.claude/hooks/protect-secrets.js
 !/.claude/hooks/session_start.sh
 !/.claude/hooks/after-dart-edit.js
+!/.claude/skills/
+/.claude/skills/*
+!/.claude/skills/android-emulator-review
+!/.claude/skills/review-findings
 
 # Fastlane and Bundler
 /.bundle/

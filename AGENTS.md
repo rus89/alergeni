@@ -14,9 +14,10 @@ From the app root, run `flutter pub get` and enable the tracked hook once per cl
 
 Every commit checks staged Dart formatting without changing the index or working files, then runs `flutter analyze --no-pub` and `flutter test --no-pub` on the working tree. Run `flutter pub get` again after dependency changes. Claude’s project hooks use Node.js and jq. They check Git hook setup at startup, format edited Dart files, and run an individual matching unit or widget test when present. Submitting a prompt starts no Flutter commands. Keep machine-specific Claude hooks and permissions in `.claude/settings.local.json`. Run `./scripts/test-hooks.sh` when changing hook behavior.
 
-## Android emulator review
+## Agent skills
 
-After each app change, rebuild and relaunch the affected app on a visible Android emulator. Open the changed screen, verify it is in the foreground, and leave it running for Milan to inspect. When changing several apps, use a separate emulator for each when available.
+- After each app change, follow [Android emulator review](.agents/skills/android-emulator-review/SKILL.md) to rebuild, open the changed screen on a visible emulator, verify it is in the foreground and leave it running for Milan. Use a separate emulator per changed app when available.
+- When reviewing supplied findings, use [Review findings](.agents/skills/review-findings/SKILL.md) to check each claim against the code and report the evidence.
 
 ## App and commands
 

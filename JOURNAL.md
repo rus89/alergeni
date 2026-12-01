@@ -231,3 +231,7 @@ draft and live verification gates. A separate app worktree must be passed with
 ## 2026-12-01 — README for app visitors
 
 The README leads with the pollen question Udahni answers and its Google Play link, followed by measurement dates, saved readings and missing-data limits. Runtime behavior in the Home ViewModel and the existing SEPA verification entry support the freshness wording. Removed fixed test counts, real-time wording and the outdated claim that caching is only in memory. The tracked store screenshots predate the current overview and launcher identity, so the README does not present them as current UI. Existing agent and release docs retain the detailed contributor workflow.
+
+## 2026-12-01 — Shared agent tools
+
+The Git task checker and both shared skills travel with the app so a standalone checkout can use them. Each skill has one source under `.agents/skills/` and a local Claude discovery link.
