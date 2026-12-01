@@ -1,119 +1,41 @@
-# Udahni — Pollen & Allergen Tracker for Serbia
+# Udahni — pollen in Serbia
 
-> Real-time pollen and allergen concentration data across Serbia, powered by the national environmental monitoring network.
+Udahni helps people sensitive to pollen check measurements from monitoring stations across Serbia. The app is in Serbian and shows daily concentrations, measurement dates and weekly summaries.
 
-![Flutter](https://img.shields.io/badge/Flutter-02569B?logo=flutter&logoColor=white)
-![Dart](https://img.shields.io/badge/Dart_3.10+-0175C2?logo=dart&logoColor=white)
-![Platform](https://img.shields.io/badge/platform-Android%20%7C%20iOS-lightgrey)
-![Tests](https://img.shields.io/badge/tests-238_passing-brightgreen)
+**Which allergens were measured at my nearest station, and when?** Choose a station or find the nearest one with your location, then save the allergens you want to follow.
 
----
+[Get Udahni on Google Play](https://play.google.com/store/apps/details?id=com.serbiaOpenData.udahni) · [Serbia Open Data apps](https://rus89.github.io/serbia-open-data-website/)
 
-Track 26 allergens across 29 monitoring stations, see what's in the air near you, and follow only the allergens that matter to your health.
+## What you can do
 
----
+- Read the selected station's latest available measurements and weekly summary.
+- Find stations on the map or through station search.
+- Save your allergens and see their measured concentrations on the overview.
+- Reopen a saved daily reading when a refresh fails, with its measurement date visible.
 
-## Features
+## Data and its limits
 
-### Data & Coverage
+Measurements and weekly summaries come from the Serbian Environmental Protection Agency (SEPA), through the [pollen API listed on data.gov.rs](https://data.gov.rs/sr/datasets/polen-api/). The app fetches data when it runs and saves the latest available daily reading locally.
 
-- **26 allergens** — grasses, trees, weeds, and mold spores
-- **29 monitoring stations** nationwide
-- **Latest available readings** — the home screen shows the most recent readings with reported pollen concentrations and their measurement date
-- **Off-season detection** — October through January, the app detects the inactive season and informs the user automatically
+Read the measurement date before using a value. Reporting can lag, and the app may show older measurements, including previous years when recent data is unavailable. A missing reading is different from a measured zero. Station measurements describe that station, rather than your exact location.
 
-### Five Screens
+The published API uses HTTP at `77.46.150.200`. Android allows cleartext requests only to this API host. Udahni is an independent project, unaffiliated with government bodies. Its readings are informational and do not replace medical advice.
 
-- **Pregled (Overview)** — Daily snapshot card, top allergens ranked by concentration, weekly trend summary, and location selector
-- **Mapa (Map)** — Interactive map of all monitoring stations; tap any pin to inspect current concentrations
-- **Podešavanja (Profile)** — Personal allergen selection; chosen allergens are highlighted throughout the app
-- **Uvod (Onboarding)** — Guided first-run experience with location auto-detection
-- **O aplikaciji (About)** — Data source attribution and app info
+## Run and contribute
 
-### Technical Highlights
+Use Flutter with Dart 3.10.7 or later and a connected device or emulator. Android is available on Google Play, and the repository also includes an iOS target. No API key or environment file is needed.
 
-- Nearest-station auto-detection via GPS
-- Exponential backoff retry — 300 ms base, 4 s cap, max 3 retries, on network errors and 5xx responses
-- Batch concentration fetching with a three-strategy fallback (`id__in=` → repeated `id=` params → chunked individual requests)
-- In-memory repository cache — data is fetched once per session
-- Personal allergen preferences persisted across sessions with `shared_preferences`
-
----
-
-## Tech Stack
-
-| Category | Technology |
-|---|---|
-| Framework | Flutter / Dart 3.10+ |
-| State Management | Provider (`ChangeNotifier`) |
-| Networking | `package:http` |
-| Maps | `flutter_map` + `latlong2` |
-| Location | `geolocator` |
-| Persistence | `shared_preferences` |
-| UI Language | Serbian |
-
----
-
-## Data Sources
-
-All data is fetched at runtime from the Serbian environmental monitoring API at `http://77.46.150.200`. The app bundles no pollen data.
-
-| Endpoint | Contents |
-|---|---|
-| `/api/opendata/` | Allergen types, stations, pollen records, concentrations |
-| `/api/site/{id}/` | Weekly summaries per station |
-
-> **Note:** The server is HTTP only — there is no HTTPS support on the API host. Android has a
-> `network_security_config` exception for this address.
-
-> **Disclaimer:** This is an independent project. It is not affiliated with or endorsed by any Serbian government body.
-
----
-
-## Getting Started
-
-### Prerequisites
-
-- Flutter SDK (Dart ≥ 3.10)
-- Android: API level 21+
-- iOS: deployment target 12.0+
-
-### Setup
-
-```bash
+```sh
 git clone https://github.com/rus89/alergeni.git
 cd alergeni
 flutter pub get
 flutter run
 ```
 
-No environment variables, API keys, or `.env` files needed.
+Before committing, follow [AGENTS.md](AGENTS.md) for branch checks and Git hook setup. The hook runs `flutter analyze --no-pub` and `flutter test --no-pub`.
 
-### Testing
+The app uses MVVM with Provider. [`lib/core/`](lib/core/) holds configuration and shared helpers, [`lib/data/`](lib/data/) contains API access, models and repositories, and [`lib/presentation/`](lib/presentation/) contains ViewModels, screens and widgets. ViewModels call repositories directly.
 
-```bash
-flutter test          # 238 tests
-flutter analyze       # 0 issues
-dart format .         # format all Dart files
-```
+See the [release checklist](docs/play_store.md) for Android builds and publishing, the [screenshot pipeline](AGENTS.md#screenshot-pipeline) for captures, and the [shared app conventions](https://github.com/rus89/serbia-open-data-website#keeping-the-apps-in-sync) for navigation, About and freshness labels.
 
----
-
-## Architecture
-
-Udahni is part of Serbia Open Data. Follow the [shared app conventions](https://github.com/rus89/serbia-open-data-website#keeping-the-apps-in-sync) when changing navigation, About, feedback, privacy links, or data freshness labels.
-
-MVVM with Provider. Three layers with no domain/use-case layer in between — ViewModels call the repository directly.
-
-```
-lib/
-├── core/           # Config, constants, AppError (sealed), helpers, theme
-├── data/           # Models (7), PollenApiService, PollenRepository (in-memory cache)
-└── presentation/   # ViewModels (3), Screens (5), Widgets (11)
-```
-
-Data flow: `REST API → PollenApiService → PollenRepository → ViewModels → Screens`
-
----
-
-Built with [Flutter](https://flutter.dev) and open data from the Serbian environmental monitoring network.
+Report a bug through [GitHub issues](https://github.com/rus89/alergeni/issues) or [email support](mailto:serbiaopendataapps@gmail.com). Include the station, measurement date and what you expected to see. The publisher's [privacy policy](https://rus89.github.io/serbia-open-data-website/privacy.html) is also available from the app.
