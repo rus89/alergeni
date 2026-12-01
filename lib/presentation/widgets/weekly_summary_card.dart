@@ -24,6 +24,9 @@ class WeeklySummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final foreground = statusColor.computeLuminance() > 0.179
+        ? Colors.black
+        : Colors.white;
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -56,7 +59,7 @@ class WeeklySummaryCard extends StatelessWidget {
                           ? 'Nedeljni pregled'
                           : 'Poslednje merenje',
                       style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        color: Colors.white70,
+                        color: foreground,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -64,20 +67,23 @@ class WeeklySummaryCard extends StatelessWidget {
                     Text(
                       locationName,
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        color: Colors.white,
+                        color: foreground,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Row(
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
                           weekOrDateLabel,
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(color: Colors.white70),
+                          style: Theme.of(
+                            context,
+                          ).textTheme.bodyMedium?.copyWith(color: foreground),
                         ),
                         if (isShowingHistoricalData) ...[
-                          const SizedBox(width: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 6,
@@ -90,16 +96,16 @@ class WeeklySummaryCard extends StatelessWidget {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.history,
                                   size: 12,
-                                  color: Colors.white70,
+                                  color: foreground,
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
                                   'Istorijski podaci',
                                   style: Theme.of(context).textTheme.bodySmall
-                                      ?.copyWith(color: Colors.white70),
+                                      ?.copyWith(color: foreground),
                                 ),
                               ],
                             ),
@@ -110,14 +116,14 @@ class WeeklySummaryCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.eco, color: Colors.white, size: 32),
+              Icon(Icons.eco, color: foreground, size: 32),
             ],
           ),
           const SizedBox(height: 16),
           Text(
             'Ukupna kategorija rizika: $overallStatus',
             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-              color: Colors.white,
+              color: foreground,
               fontWeight: FontWeight.w500,
             ),
           ),

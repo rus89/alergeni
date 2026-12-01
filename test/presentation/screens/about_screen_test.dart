@@ -12,6 +12,7 @@ import 'package:udahni/core/constants/links.dart';
 import 'package:udahni/core/errors/app_error.dart';
 import 'package:udahni/core/services/external_actions.dart';
 import 'package:udahni/core/services/onboarding_service.dart';
+import 'package:udahni/core/theme/app_theme.dart';
 import 'package:udahni/presentation/screens/onboarding_screen.dart';
 import 'package:udahni/presentation/screens/about_screen.dart';
 import 'package:udahni/presentation/viewmodels/home_view_model.dart';
@@ -28,7 +29,10 @@ Widget _buildTestApp(FakePollenRepository repo, {ExternalActions? actions}) {
       ),
       Provider<ExternalActions>.value(value: actions ?? FakeExternalActions()),
     ],
-    child: const MaterialApp(home: Scaffold(body: AboutScreen())),
+    child: MaterialApp(
+      theme: AppTheme.lightTheme,
+      home: const Scaffold(body: AboutScreen()),
+    ),
   );
 }
 
@@ -98,6 +102,30 @@ void main() {
         await tester.pumpAndSettle();
 
         final logo = find.image(const AssetImage('assets/icon/icon.png'));
+        final identity = find.ancestor(
+          of: logo,
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is Container &&
+                widget.decoration is BoxDecoration &&
+                (widget.decoration! as BoxDecoration).gradient != null,
+          ),
+        );
+        expect(identity, findsOneWidget);
+        expect(tester.getSize(identity).width, 358);
+        final decoration =
+            tester.widget<Container>(identity).decoration! as BoxDecoration;
+        final gradient = decoration.gradient! as LinearGradient;
+        final colors = AppTheme.lightTheme.colorScheme;
+        expect(gradient.begin, Alignment.topLeft);
+        expect(gradient.end, Alignment.bottomRight);
+        expect(gradient.colors, [
+          Color.alphaBlend(
+            colors.primary.withValues(alpha: 0.12),
+            colors.surface,
+          ),
+          colors.surface,
+        ]);
         expect(tester.getSize(logo), const Size(80, 80));
         expect(tester.getCenter(logo).dx, 195);
         var previous = tester.getBottomLeft(logo).dy;

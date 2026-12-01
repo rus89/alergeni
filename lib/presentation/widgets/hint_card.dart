@@ -7,11 +7,7 @@ class HintCard extends StatelessWidget {
   final String message;
   final VoidCallback onDismiss;
 
-  const HintCard({
-    super.key,
-    required this.message,
-    required this.onDismiss,
-  });
+  const HintCard({super.key, required this.message, required this.onDismiss});
 
   @override
   Widget build(BuildContext context) {
@@ -38,17 +34,13 @@ class HintCard extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(
-              message,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
+            child: Text(message, style: Theme.of(context).textTheme.bodySmall),
           ),
           IconButton(
             icon: const Icon(Icons.close, size: 16),
+            tooltip: 'Zatvori savet',
             onPressed: onDismiss,
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(),
-            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
           ),
         ],
       ),

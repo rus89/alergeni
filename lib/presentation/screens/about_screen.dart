@@ -61,7 +61,8 @@ class _AboutScreenState extends State<AboutScreen> {
   //--------------------------------------------------------------------------
   Widget _buildBody(BuildContext context, HomeViewModel viewModel) {
     final allergens = viewModel.allergens;
-    final mutedTextColor = Theme.of(context).colorScheme.onSurfaceVariant;
+    final colors = Theme.of(context).colorScheme;
+    final mutedTextColor = colors.onSurfaceVariant;
     final overview = _buildInfoCard(
       context: context,
       icon: Icons.info_outline,
@@ -86,7 +87,22 @@ class _AboutScreenState extends State<AboutScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Center(
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color.alphaBlend(
+                    colors.primary.withValues(alpha: 0.12),
+                    colors.surface,
+                  ),
+                  colors.surface,
+                ],
+              ),
+            ),
             child: Column(
               children: [
                 // logo
@@ -207,9 +223,7 @@ class _AboutScreenState extends State<AboutScreen> {
             alignment: Alignment.centerLeft,
             child: Text(
               'Praćeni alergeni',
-              style: Theme.of(
-                context,
-              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+              style: Theme.of(context).textTheme.titleMedium,
             ),
           ),
           const SizedBox(height: 12.0),
@@ -312,7 +326,9 @@ class _AboutScreenState extends State<AboutScreen> {
                             '(${groupedAllergens[typeId]!.length})',
                             style: Theme.of(context).textTheme.bodyMedium
                                 ?.copyWith(
-                                  color: Colors.grey[600],
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
                                   fontStyle: FontStyle.italic,
                                 ),
                           ),
@@ -462,7 +478,7 @@ class _AboutScreenState extends State<AboutScreen> {
       child: Text(
         SeverityHelper.allergenicityLabel(allergen.allergenicityIndex),
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-          color: color,
+          color: Theme.of(context).colorScheme.onSurface,
           fontWeight: FontWeight.w600,
         ),
       ),

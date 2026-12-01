@@ -138,7 +138,9 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                               style: Theme.of(context).textTheme.titleMedium
                                   ?.copyWith(
                                     fontWeight: FontWeight.w600,
-                                    color: typeColor,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurface,
                                   ),
                             ),
                           ],
@@ -179,8 +181,10 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                                 child: Text(
                                   allergenicityLabel,
                                   style: TextStyle(
-                                    fontSize: 10,
-                                    color: allergenicityColor,
+                                    fontSize: 12,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurface,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),

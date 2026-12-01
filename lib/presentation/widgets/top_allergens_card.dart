@@ -42,6 +42,7 @@ class TopAllergensCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Card(
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -69,14 +70,13 @@ class TopAllergensCard extends StatelessWidget {
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.grey.withAlpha(51),
+                          color: colors.surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: Text(
                           'Alergijski potencijal',
-                          style: Theme.of(
-                            context,
-                          ).textTheme.bodySmall?.copyWith(color: Colors.grey),
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: colors.onSurfaceVariant),
                         ),
                       ),
                     ],
@@ -91,7 +91,7 @@ class TopAllergensCard extends StatelessWidget {
                 'Koncentracija (zrna/m³)',
                 style: Theme.of(
                   context,
-                ).textTheme.bodySmall?.copyWith(color: Colors.grey),
+                ).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
               ),
             ),
             if (showTrendHint) ...[
@@ -99,7 +99,7 @@ class TopAllergensCard extends StatelessWidget {
               Text(
                 'Trend (↑ rastući, → stabilan, ↓ opadajući) u odnosu na prethodni period.',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Colors.grey,
+                  color: colors.onSurfaceVariant,
                   fontStyle: FontStyle.italic,
                 ),
               ),
@@ -135,6 +135,8 @@ class _TopAllergenRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(8),
@@ -152,20 +154,20 @@ class _TopAllergenRow extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
-                child: Row(
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     if (item.isPersonal) ...[
                       Icon(Icons.person, size: 14, color: item.color),
-                      const SizedBox(width: 4),
                     ],
                     Text(
                       '${item.index}. ${item.name}',
-                      style: const TextStyle(
+                      style: text.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w600,
-                        fontSize: 13,
                       ),
                     ),
-                    const SizedBox(width: 6),
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 6,
@@ -177,15 +179,13 @@ class _TopAllergenRow extends StatelessWidget {
                       ),
                       child: Text(
                         item.allergenicityLabel,
-                        style: TextStyle(
-                          fontSize: 9,
-                          color: item.color,
+                        style: text.labelSmall?.copyWith(
+                          color: colors.onSurface,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
                     if (item.trendIcon != null) ...[
-                      const SizedBox(width: 4),
                       Icon(item.trendIcon, size: 14, color: item.color),
                     ],
                   ],
@@ -193,10 +193,9 @@ class _TopAllergenRow extends StatelessWidget {
               ),
               Text(
                 '${item.value}',
-                style: TextStyle(
-                  color: item.color,
+                style: text.labelLarge?.copyWith(
+                  color: colors.onSurface,
                   fontWeight: FontWeight.w600,
-                  fontSize: 12,
                 ),
               ),
             ],
@@ -210,7 +209,7 @@ class _TopAllergenRow extends StatelessWidget {
                   child: LinearProgressIndicator(
                     minHeight: 6,
                     value: item.value / maxValue,
-                    backgroundColor: Colors.grey[300],
+                    backgroundColor: colors.surfaceContainerHighest,
                     valueColor: AlwaysStoppedAnimation<Color>(item.color),
                   ),
                 ),
@@ -218,9 +217,8 @@ class _TopAllergenRow extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 item.severityLabel,
-                style: TextStyle(
-                  color: item.color,
-                  fontSize: 11,
+                style: text.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
                   fontWeight: FontWeight.w500,
                 ),
               ),

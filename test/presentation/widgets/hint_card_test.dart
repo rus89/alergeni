@@ -20,6 +20,10 @@ void main() {
       );
 
       expect(find.text('Tap a station marker for details'), findsOneWidget);
+      final dismiss = find.byType(IconButton);
+      expect(tester.getSize(dismiss).width, greaterThanOrEqualTo(48));
+      expect(tester.getSize(dismiss).height, greaterThanOrEqualTo(48));
+      expect(tester.widget<IconButton>(dismiss).tooltip, 'Zatvori savet');
     });
 
     testWidgets('tapping × calls onDismiss', (tester) async {

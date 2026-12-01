@@ -238,7 +238,7 @@ class _MapViewState extends State<_MapView> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(8),
         boxShadow: [
           BoxShadow(
@@ -255,8 +255,10 @@ class _MapViewState extends State<_MapView> {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              GestureDetector(
-                onTap: () => showDialog<void>(
+              IconButton(
+                tooltip: 'O stanicama na mapi',
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                onPressed: () => showDialog<void>(
                   context: context,
                   builder: (context) => AlertDialog(
                     title: const Text('O stanicama na mapi'),
@@ -273,7 +275,7 @@ class _MapViewState extends State<_MapView> {
                     ],
                   ),
                 ),
-                child: const Icon(Icons.info_outline, size: 14),
+                icon: const Icon(Icons.info_outline, size: 18),
               ),
               const SizedBox(width: 6),
               Text(
@@ -392,9 +394,9 @@ class _MapViewState extends State<_MapView> {
       child: Text(
         label,
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-          color: color,
+          color: Theme.of(context).colorScheme.onSurface,
           fontWeight: FontWeight.w600,
-          fontSize: 10,
+          fontSize: 12,
         ),
       ),
     );
@@ -652,7 +654,7 @@ class _LocationInfoSheetState extends State<_LocationInfoSheet> {
                       child: Text(
                         'Rizik: ${summary.riskLabel}',
                         style: theme.textTheme.bodyMedium?.copyWith(
-                          color: summary.riskColor,
+                          color: theme.colorScheme.onSurface,
                           fontWeight: FontWeight.w700,
                         ),
                       ),

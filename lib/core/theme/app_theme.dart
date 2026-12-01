@@ -1,3 +1,6 @@
+// ABOUTME: Defines the green brand palette and shared Material component roles.
+// ABOUTME: Keeps semantic pollen colors distinct from content and navigation surfaces.
+
 import 'package:flutter/material.dart';
 
 //--------------------------------------------------------------------------
@@ -25,17 +28,56 @@ class AppTheme {
 
   //--------------------------------------------------------------------------
   static ThemeData get lightTheme {
-    return ThemeData(
-      useMaterial3: true,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: primaryGreen,
-        brightness: Brightness.light,
+    final colors = ColorScheme.fromSeed(
+      seedColor: primaryGreen,
+      brightness: Brightness.light,
+    );
+    final base = ThemeData(useMaterial3: true, colorScheme: colors);
+    final text = base.textTheme.copyWith(
+      bodyLarge: base.textTheme.bodyLarge?.copyWith(fontSize: 16),
+      bodyMedium: base.textTheme.bodyMedium?.copyWith(fontSize: 14),
+      bodySmall: base.textTheme.bodySmall?.copyWith(fontSize: 12),
+      titleMedium: base.textTheme.titleMedium?.copyWith(
+        fontSize: 16,
+        fontWeight: FontWeight.w600,
       ),
+      labelSmall: base.textTheme.labelSmall?.copyWith(fontSize: 12),
+    );
+    return base.copyWith(
+      textTheme: text,
       scaffoldBackgroundColor: background,
-      appBarTheme: const AppBarTheme(
-        backgroundColor: primaryGreen,
-        foregroundColor: Colors.white,
+      appBarTheme: AppBarTheme(
+        backgroundColor: colors.surface,
+        foregroundColor: colors.onSurface,
+        surfaceTintColor: Colors.transparent,
+        centerTitle: false,
+        titleTextStyle: text.titleLarge?.copyWith(
+          color: colors.onSurface,
+          fontSize: 22,
+          fontWeight: FontWeight.w500,
+        ),
         elevation: 0,
+        scrolledUnderElevation: 0,
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: colors.surface,
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: colors.primaryContainer,
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return text.labelMedium?.copyWith(
+            fontSize: 12,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+            color: selected ? colors.primary : colors.onSurfaceVariant,
+          );
+        }),
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          return IconThemeData(
+            color: states.contains(WidgetState.selected)
+                ? colors.onPrimaryContainer
+                : colors.onSurfaceVariant,
+          );
+        }),
       ),
       cardTheme: CardThemeData(
         color: surface,
