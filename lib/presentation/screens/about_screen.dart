@@ -1,13 +1,13 @@
 // ABOUTME: About tab content — allergen reference table, data source credits, and app version.
 // ABOUTME: Shows allergenicity index legend for all tracked allergens.
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:udahni/core/constants/links.dart';
 import 'package:udahni/core/helpers/allergen_type_helper.dart';
 import 'package:udahni/core/helpers/severity_helper.dart';
-import 'package:udahni/core/theme/app_theme.dart';
 import 'package:udahni/data/models/allergen.dart';
 import 'package:udahni/presentation/viewmodels/home_view_model.dart';
 import 'package:udahni/presentation/widgets/error_state.dart';
@@ -51,10 +51,29 @@ class _AboutScreenState extends State<AboutScreen> {
   Widget _buildBody(BuildContext context, HomeViewModel viewModel) {
     final allergens = viewModel.allergens;
     final mutedTextColor = Theme.of(context).colorScheme.onSurfaceVariant;
+    final overview = _buildInfoCard(
+      context: context,
+      icon: Icons.info_outline,
+      title: 'O aplikaciji',
+      content:
+          'Ova aplikacija prikazuje otvorene podatke o koncentraciji polena u '
+          'Srbiji. Cilj aplikacije je obrazovni — da omogući svim '
+          'zainteresovanim građanima lak pristup ovim podacima.',
+    );
+    final independence = _buildInfoCard(
+      context: context,
+      icon: Icons.gavel,
+      title: 'Napomena o nezavisnosti',
+      content:
+          'Aplikaciju razvija nezavisan izdavač Serbia Open Data i nije '
+          'povezana ni sa jednim državnim organom, institucijom ili '
+          'organizacijom. Podaci se preuzimaju od Agencije za zaštitu životne '
+          'sredine i koriste se isključivo u informativne i obrazovne svrhe.',
+    );
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16.0),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Center(
             child: Column(
@@ -72,111 +91,150 @@ class _AboutScreenState extends State<AboutScreen> {
                 const SizedBox(height: 4),
                 const Text('Serbia Open Data'),
                 const SizedBox(height: 4),
-                const Text('Polen i alergeni u Srbiji'),
-
-                // version
-                const SizedBox(height: 4.0),
-                Text(
-                  _version == null ? '' : 'Verzija $_version',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(color: mutedTextColor),
-                ),
-
-                const SizedBox(height: 16.0),
-                ExternalLinkTile(
-                  title: 'Pošalji povratnu informaciju',
-                  icon: Icons.mail_outline,
-                  uri: Links.feedback(version: _version),
-                ),
-                ExternalLinkTile(
-                  title: 'Sve aplikacije',
-                  icon: Icons.apps_outlined,
-                  uri: Uri.parse(Links.portfolio),
-                ),
-                ExternalLinkTile(
-                  title: 'Politika privatnosti',
-                  icon: Icons.privacy_tip_outlined,
-                  uri: Uri.parse(Links.privacyPolicy),
-                ),
-                const Divider(height: 32.0),
-
-                // data source
-                _buildInfoCard(
-                  context: context,
-                  title: 'Izvor podataka',
-                  content:
-                      'Agencija za zaštitu životne sredine (SEPA) — otvoreni podaci o polenu.',
-                  icon: Icons.data_usage,
-                ),
-                ExternalLinkTile(
-                  title: 'SEPA podaci o polenu',
-                  icon: Icons.source_outlined,
-                  uri: Uri.parse(Links.pollenSource),
-                ),
-
-                // update frequency
-                const SizedBox(height: 16.0),
-                _buildInfoCard(
-                  context: context,
-                  title: 'Učestalost ažuriranja',
-                  content:
-                      'Podaci o koncentracijama polena se ažuriraju nedeljno tokom sezone praćenja polena (februar - oktobar).',
-                  icon: Icons.update,
-                ),
-
-                // statistics
-                const SizedBox(height: 16.0),
-                _buildInfoCard(
-                  context: context,
-                  title: 'Statistika korišćenja',
-                  content:
-                      '29 mernih stanica \n'
-                      '26 praćenih alergena',
-                  icon: Icons.bar_chart,
-                ),
-
-                const SizedBox(height: 24.0),
-                const Divider(height: 32.0),
-
-                // Allergens table
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    'Praćeni alergeni',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12.0),
-                if (viewModel.allergensError case final error?) ...[
-                  ErrorState(error: error, onRetry: viewModel.fetchAllergens),
-                  const SizedBox(height: 12),
-                ],
-                if (allergens != null)
-                  _buildAllergensTable(context, allergens)
-                else if (viewModel.allergensError == null)
-                  const Padding(
-                    padding: EdgeInsets.all(16),
-                    child: CircularProgressIndicator(
-                      semanticsLabel: 'Učitavanje alergena',
-                    ),
-                  ),
-
-                const SizedBox(height: 24.0),
-                const Divider(height: 32.0),
-
-                // developer info
-                Text(
-                  'Aplikaciju je razvio samostalni programer kao lični projekat sa ciljem pružanja korisnih informacija osobama koje pate od alergija na polen.',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(color: mutedTextColor),
+                const Text(
+                  'Polen i alergeni u Srbiji',
                   textAlign: TextAlign.center,
                 ),
+
+                // version
+                if (_version != null) ...[
+                  const SizedBox(height: 4.0),
+                  Text(
+                    'Verzija $_version',
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodyMedium?.copyWith(color: mutedTextColor),
+                  ),
+                ],
               ],
             ),
+          ),
+          const SizedBox(height: 16),
+          if (MediaQuery.sizeOf(context).width >= 1024)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: overview),
+                const SizedBox(width: 12),
+                Expanded(child: independence),
+              ],
+            )
+          else ...[
+            overview,
+            const SizedBox(height: 12),
+            independence,
+          ],
+          const SizedBox(height: 12),
+          // data source
+          _buildInfoCard(
+            context: context,
+            title: 'Izvor podataka',
+            content:
+                'Agencija za zaštitu životne sredine (SEPA) objavljuje '
+                'merenja koncentracije polena po mernoj stanici i datumu. '
+                'Opis izvornog skupa dostupan je na portalu data.gov.rs.',
+            icon: Icons.open_in_new,
+            link: TextButton(
+              onPressed: () =>
+                  ExternalLinkTile.open(context, Uri.parse(Links.pollenSource)),
+              child: const Text('SEPA podaci o polenu'),
+            ),
+          ),
+          const SizedBox(height: 24),
+          _buildActionCard(
+            context: context,
+            icon: Icons.apps,
+            title: 'Sve aplikacije',
+            subtitle: 'Serbia Open Data — sajt izdavača',
+            uri: Uri.parse(Links.portfolio),
+          ),
+          if (!kIsWeb) ...[
+            const SizedBox(height: 12),
+            _buildActionCard(
+              context: context,
+              icon: Icons.star_rate,
+              title: 'Oceni aplikaciju',
+              subtitle: 'Otvori Google Play prodavnicu',
+              uri: Uri.parse(Links.playStore),
+            ),
+          ],
+          const SizedBox(height: 12),
+          _buildActionCard(
+            context: context,
+            icon: Icons.mail_outline,
+            title: 'Pošalji povratnu informaciju',
+            subtitle: Links.feedbackEmail,
+            uri: Links.feedback(version: _version),
+          ),
+          const SizedBox(height: 12),
+          _buildActionCard(
+            context: context,
+            icon: Icons.privacy_tip_outlined,
+            title: 'Politika privatnosti',
+            subtitle: 'Otvori u pregledaču',
+            uri: Uri.parse(Links.privacyPolicy),
+          ),
+          // update frequency
+          const SizedBox(height: 16.0),
+          _buildInfoCard(
+            context: context,
+            title: 'Učestalost ažuriranja',
+            content:
+                'Podaci o koncentracijama polena se ažuriraju nedeljno tokom sezone praćenja polena (februar - oktobar).',
+            icon: Icons.update,
+          ),
+
+          // statistics
+          const SizedBox(height: 16.0),
+          _buildInfoCard(
+            context: context,
+            title: 'Statistika korišćenja',
+            content:
+                '29 mernih stanica \n'
+                '26 praćenih alergena',
+            icon: Icons.bar_chart,
+          ),
+
+          const SizedBox(height: 24.0),
+          const Divider(height: 32.0),
+
+          // Allergens table
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              'Praćeni alergeni',
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+            ),
+          ),
+          const SizedBox(height: 12.0),
+          if (viewModel.allergensError case final error?) ...[
+            ErrorState(error: error, onRetry: viewModel.fetchAllergens),
+            const SizedBox(height: 12),
+          ],
+          if (allergens != null)
+            _buildAllergensTable(context, allergens)
+          else if (viewModel.allergensError == null)
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.all(16),
+                child: CircularProgressIndicator(
+                  semanticsLabel: 'Učitavanje alergena',
+                ),
+              ),
+            ),
+
+          const SizedBox(height: 24.0),
+          const Divider(height: 32.0),
+
+          // developer info
+          Text(
+            'Aplikaciju je razvio samostalni programer kao lični projekat sa ciljem pružanja korisnih informacija osobama koje pate od alergija na polen.',
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(color: mutedTextColor),
+            textAlign: TextAlign.center,
           ),
         ],
       ),
@@ -425,36 +483,55 @@ class _AboutScreenState extends State<AboutScreen> {
     required String title,
     required String content,
     required IconData icon,
+    Widget? link,
   }) {
     return Card(
+      margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, color: AppTheme.primaryGreen, size: 32),
-            const SizedBox(width: 16),
+            Icon(icon, color: Theme.of(context).colorScheme.primary, size: 28),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    title,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
+                  Text(title, style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: 4),
-                  Text(
-                    content,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodyMedium?.copyWith(color: Colors.grey[600]),
-                  ),
+                  Text(content),
+                  if (link != null) link,
                 ],
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildActionCard({
+    required BuildContext context,
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required Uri uri,
+  }) {
+    final theme = Theme.of(context);
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        horizontalTitleGap: 12,
+        minLeadingWidth: 28,
+        iconColor: theme.colorScheme.primary,
+        leading: Icon(icon, size: 28),
+        title: Text(title, style: theme.textTheme.titleMedium),
+        subtitle: Text(subtitle, style: theme.textTheme.bodySmall),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => ExternalLinkTile.open(context, uri),
       ),
     );
   }

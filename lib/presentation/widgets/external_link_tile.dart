@@ -18,7 +18,7 @@ class ExternalLinkTile extends StatelessWidget {
     required this.uri,
   });
 
-  Future<void> _open(BuildContext context) async {
+  static Future<void> open(BuildContext context, Uri uri) async {
     try {
       if (await context.read<ExternalActions>().openLink(uri)) return;
     } catch (_) {
@@ -80,6 +80,6 @@ class ExternalLinkTile extends StatelessWidget {
     title: Text(title),
     subtitle: Text(uri.scheme == 'mailto' ? uri.path : uri.toString()),
     trailing: const Icon(Icons.open_in_new),
-    onTap: () => _open(context),
+    onTap: () => open(context, uri),
   );
 }

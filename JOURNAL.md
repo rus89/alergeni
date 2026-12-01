@@ -199,6 +199,6 @@ The pre-integration report marks this case with `=`. The finish check fetches
 
 ## 2026-12-01 — Shared Serbia Open Data identity
 
-Udahni names its first tab Pregled, including its app bar, tooltip and introductory card. About shows Udahni beside Serbia Open Data, feedback, portfolio and privacy links before pollen metadata. Allergen failures are scoped to the reference section with a retry; static app information remains available offline. Existing measurement dates and saved-reading status already cover overview freshness in Serbian.
+Udahni names its first tab Pregled, including its app bar, tooltip and introductory card. The three apps use Udahni’s centered identity header followed by the overview, independence and source cards, then publisher, rating, feedback and privacy actions. Udahni credits the SEPA pollen feed and keeps its monitoring details and allergen reference below the actions. Allergen failures are scoped to the reference section with a retry; static app information remains available offline. Existing measurement dates and saved-reading status already cover overview freshness in Serbian.
 
 ExternalActions opens both web and email destinations. Failed platform handlers show a selectable address and a copy action, including from the existing privacy settings path. Feedback includes Udahni and package version when metadata is available. The existing Provider architecture, Flutter analyze/test CI, and dependencies cover this bounded work; no additional harness bundle or hooks are needed.

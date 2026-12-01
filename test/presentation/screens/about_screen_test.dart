@@ -1,20 +1,21 @@
 // ABOUTME: Verifies About identity, metadata, links and feedback during loading and outages.
 // ABOUTME: Exercises selectable and copyable destinations when platform actions fail.
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:udahni/core/errors/app_error.dart';
 import 'package:udahni/core/constants/links.dart';
+import 'package:udahni/core/errors/app_error.dart';
 import 'package:udahni/core/services/external_actions.dart';
 import 'package:udahni/presentation/screens/about_screen.dart';
 import 'package:udahni/presentation/viewmodels/home_view_model.dart';
 
-import '../../helpers/fake_pollen_repository.dart';
 import '../../helpers/fake_external_actions.dart';
+import '../../helpers/fake_pollen_repository.dart';
 import '../../helpers/test_data.dart';
 
 Widget _buildTestApp(FakePollenRepository repo, {ExternalActions? actions}) {
@@ -53,6 +54,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text('Pošalji povratnu informaciju'));
         await tester.tap(find.text('Pošalji povratnu informaciju'));
         await tester.pumpAndSettle();
         expect(
@@ -79,6 +81,75 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Verzija 1.1.0'), findsOneWidget);
+    });
+
+    testWidgets(
+      'shows identity, information cards, actions and pollen details in order',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(390, 844));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.pumpWidget(
+          _buildTestApp(
+            FakePollenRepository()..allergensResult = [makeAllergen()],
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final logo = find.image(const AssetImage('assets/icon/icon.png'));
+        expect(tester.getSize(logo), const Size(80, 80));
+        expect(tester.getCenter(logo).dx, 195);
+        var previous = tester.getBottomLeft(logo).dy;
+        for (final label in [
+          'Udahni',
+          'Serbia Open Data',
+          'Polen i alergeni u Srbiji',
+          'O aplikaciji',
+          'Napomena o nezavisnosti',
+          'Izvor podataka',
+          'SEPA podaci o polenu',
+          'Sve aplikacije',
+          if (!kIsWeb) 'Oceni aplikaciju',
+          'Pošalji povratnu informaciju',
+          'Politika privatnosti',
+          'Učestalost ažuriranja',
+          'Statistika korišćenja',
+          'Praćeni alergeni',
+        ]) {
+          final item = find.text(label);
+          expect(item, findsOneWidget);
+          expect(
+            tester.getTopLeft(item).dy,
+            greaterThan(previous),
+            reason: label,
+          );
+          previous = tester.getTopLeft(item).dy;
+        }
+        if (kIsWeb) expect(find.text('Oceni aplikaciju'), findsNothing);
+      },
+    );
+
+    testWidgets('pairs the first two information cards on desktop', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1100, 800);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        _buildTestApp(
+          FakePollenRepository()..allergensResult = [makeAllergen()],
+        ),
+      );
+      await tester.pumpAndSettle();
+      final about = tester.getTopLeft(find.text('O aplikaciji'));
+      final independence = tester.getTopLeft(
+        find.text('Napomena o nezavisnosti'),
+      );
+      expect(independence.dx, greaterThan(about.dx));
+      expect(independence.dy, about.dy);
+      expect(
+        tester.getTopLeft(find.text('Izvor podataka')).dy,
+        greaterThan(about.dy),
+      );
     });
     testWidgets('keeps identity and links available when allergens fail', (
       tester,
@@ -139,6 +210,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       for (final title in [
+        if (!kIsWeb) 'Oceni aplikaciju',
         'Sve aplikacije',
         'Politika privatnosti',
         'SEPA podaci o polenu',
@@ -149,7 +221,11 @@ void main() {
         await tester.tap(link);
         await tester.pumpAndSettle();
       }
-      expect(actions.openedLinks.take(3), [
+      expect(actions.openedLinks.sublist(0, actions.openedLinks.length - 1), [
+        if (!kIsWeb)
+          Uri.parse(
+            'https://play.google.com/store/apps/details?id=com.serbiaOpenData.udahni',
+          ),
         Uri.parse('https://rus89.github.io/serbia-open-data-website/'),
         Uri.parse(
           'https://rus89.github.io/serbia-open-data-website/privacy.html',
@@ -215,14 +291,14 @@ void main() {
     testWidgets('supports narrow layouts and larger text without overflow', (
       tester,
     ) async {
-      await tester.binding.setSurfaceSize(const Size(320, 640));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 640);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await tester.pumpWidget(
-        MediaQuery(
-          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
-          child: _buildTestApp(
-            FakePollenRepository()..allergensResult = [makeAllergen()],
-          ),
+        _buildTestApp(
+          FakePollenRepository()..allergensResult = [makeAllergen()],
         ),
       );
       await tester.pumpAndSettle();
