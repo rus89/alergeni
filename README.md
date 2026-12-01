@@ -4,7 +4,7 @@ Udahni helps people sensitive to pollen check measurements from monitoring stati
 
 **Which allergens were measured at my nearest station, and when?** Choose a station or find the nearest one with your location, then save the allergens you want to follow.
 
-[Get Udahni on Google Play](https://play.google.com/store/apps/details?id=com.serbiaOpenData.udahni) · [Serbia Open Data apps](https://rus89.github.io/serbia-open-data-website/)
+[Get Udahni on Google Play](https://play.google.com/store/apps/details?id=com.serbiaOpenData.udahni) · [About Udahni](https://rus89.github.io/serbia-open-data-website/#udahni)
 
 ## What you can do
 
@@ -17,13 +17,13 @@ Udahni helps people sensitive to pollen check measurements from monitoring stati
 
 Measurements and weekly summaries come from the Serbian Environmental Protection Agency (SEPA), through the [pollen API listed on data.gov.rs](https://data.gov.rs/sr/datasets/polen-api/). The app fetches data when it runs and saves the latest available daily reading locally.
 
-Read the measurement date before using a value. Reporting can lag, and the app may show older measurements, including previous years when recent data is unavailable. A missing reading is different from a measured zero. Station measurements describe that station, rather than your exact location.
+Read the measurement date before using a value. Reporting can lag, and the app may show older measurements, including previous years when recent data is unavailable. A missing reading is different from a measured zero. Readings describe conditions at the station.
 
-The published API uses HTTP at `77.46.150.200`. Android allows cleartext requests only to this API host. Udahni is an independent project, unaffiliated with government bodies. Its readings are informational and do not replace medical advice.
+Udahni is an independent project, unaffiliated with government bodies. Its readings are informational and do not replace medical advice.
 
 ## Run and contribute
 
-Use Flutter with Dart 3.10.7 or later and a connected device or emulator. Android is available on Google Play, and the repository also includes an iOS target. No API key or environment file is needed.
+Use Flutter with Dart `>=3.10.7 <4.0.0` and a connected device or emulator. Android is available on Google Play, and the repository also includes an iOS target. No API key or environment file is needed.
 
 ```sh
 git clone https://github.com/rus89/alergeni.git
@@ -33,6 +33,8 @@ flutter run
 ```
 
 Before committing, follow [AGENTS.md](AGENTS.md) for branch checks and Git hook setup. The hook runs `flutter analyze --no-pub` and `flutter test --no-pub`.
+
+The published API uses HTTP at `77.46.150.200`. Android allows cleartext requests only to this API host.
 
 The app uses MVVM with Provider. [`lib/core/`](lib/core/) holds configuration and shared helpers, [`lib/data/`](lib/data/) contains API access, models and repositories, and [`lib/presentation/`](lib/presentation/) contains ViewModels, screens and widgets. ViewModels call repositories directly.
 
