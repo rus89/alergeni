@@ -141,9 +141,9 @@ class _AboutScreenState extends State<AboutScreen> {
             context: context,
             title: 'Izvor podataka',
             content:
-                'Agencija za zaštitu životne sredine (SEPA) objavljuje '
-                'dnevna merenja koncentracije polena po mernoj stanici i datumu, '
-                'kao i nedeljne sažetke. '
+                'Aplikacija prikazuje dnevna merenja koncentracije polena po '
+                'mernim stanicama i nedeljne sažetke, na osnovu podataka Agencije '
+                'za zaštitu životne sredine (SEPA). '
                 'Opis izvornog skupa dostupan je na portalu data.gov.rs.',
             icon: Icons.open_in_new,
             link: TextButton(

@@ -131,8 +131,15 @@ void main() {
         expect(find.textContaining('Aplikaciju je razvio'), findsNothing);
         expect(find.textContaining('29 mernih stanica'), findsNothing);
         expect(find.textContaining('26 praćenih alergena'), findsNothing);
-        expect(find.textContaining('dnevna merenja'), findsOneWidget);
-        expect(find.textContaining('nedeljne sažetke'), findsOneWidget);
+        expect(
+          find.text(
+            'Aplikacija prikazuje dnevna merenja koncentracije polena po '
+            'mernim stanicama i nedeljne sažetke, na osnovu podataka Agencije '
+            'za zaštitu životne sredine (SEPA). '
+            'Opis izvornog skupa dostupan je na portalu data.gov.rs.',
+          ),
+          findsOneWidget,
+        );
         final privacyCard = find.ancestor(
           of: find.text('Politika privatnosti'),
           matching: find.byType(Card),
