@@ -1,11 +1,20 @@
-# flutter pub run flutter_launcher_icons
+# python3 scripts/generate_icons.py
 flutter_launcher_icons:
   image_path: "assets/icon/icon.png"
-
   android: "launcher_icon"
-  # image_path_android: "assets/icon/icon.png"
-  min_sdk_android: 21 # android min sdk min:16, default 21
-  # adaptive_icon_background: "assets/icon/background.png"
-  # adaptive_icon_foreground: "assets/icon/foreground.png"
-  # adaptive_icon_foreground_inset: 16
-  # adaptive_icon_monochrome: "assets/icon/monochrome.png"
+  min_sdk_android: 21
+  adaptive_icon_background: "#216738"
+  adaptive_icon_foreground: "assets/icon/foreground.png"
+  adaptive_icon_foreground_inset: 0
+  adaptive_icon_monochrome: "assets/icon/monochrome.png"
+  ios: true
+  remove_alpha_ios: true
+  web:
+    generate: true
+    background_color: "#216738"
+    theme_color: "#216738"
+  windows:
+    generate: true
+    icon_size: 256
+  macos:
+    generate: true

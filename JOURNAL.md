@@ -202,3 +202,14 @@ The pre-integration report marks this case with `=`. The finish check fetches
 Udahni names its first tab Pregled, including its app bar, tooltip and introductory card. The three apps use Udahni’s centered identity header followed by the overview, independence and source cards, then publisher, rating, feedback and privacy actions. Udahni credits the SEPA pollen feed and keeps its monitoring details and allergen reference below the actions. Allergen failures are scoped to the reference section with a retry; static app information remains available offline. Existing measurement dates and saved-reading status already cover overview freshness in Serbian.
 
 ExternalActions opens both web and email destinations. Failed platform handlers show a selectable address and a copy action, including from the existing privacy settings path. Feedback includes Udahni and package version when metadata is available. The existing Provider architecture, Flutter analyze/test CI, and dependencies cover this bounded work; no additional harness bundle or hooks are needed.
+
+## 2026-12-01 — Udahni launcher identity
+
+The approved pollen mark lives in `assets/icon/icon.svg`. `python3 scripts/generate_icons.py`
+uses the installed `rsvg-convert` and existing `flutter_launcher_icons` dependency to render
+Android, iOS, web, Windows, macOS, About, and the 512px Play metadata icon. Android's
+transparent foreground and white monochrome alpha layer use a centered 72-unit viewport
+within the 108-unit layer; generator inset is zero. This retains the reviewed two-thirds
+symbol width inside the visible launcher mask. The icon set name stays AppIcon; the script
+preserves Xcode settings because the launcher's Xcode setting matcher also matches the
+unrelated Swift asset-symbol setting. No dependencies, release version, or tags change.
