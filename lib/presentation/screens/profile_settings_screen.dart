@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:udahni/core/constants/links.dart';
 import 'package:udahni/core/helpers/allergen_type_helper.dart';
 import 'package:udahni/core/helpers/severity_helper.dart';
 import 'package:udahni/core/services/external_actions.dart';
@@ -13,6 +14,7 @@ import 'package:udahni/data/models/allergen.dart';
 import 'package:udahni/presentation/viewmodels/home_view_model.dart';
 import 'package:udahni/presentation/viewmodels/personal_allergen_view_model.dart';
 import 'package:udahni/presentation/widgets/hint_card.dart';
+import 'package:udahni/presentation/widgets/external_link_tile.dart';
 
 class ProfileSettingsScreen extends StatefulWidget {
   const ProfileSettingsScreen({super.key});
@@ -39,7 +41,9 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       final service = context.read<OnboardingService>();
-      final visited = await service.hasVisitedScreen(OnboardingService.allergensKey);
+      final visited = await service.hasVisitedScreen(
+        OnboardingService.allergensKey,
+      );
       if (!mounted) return;
       if (!visited) {
         setState(() => _showHint = true);
@@ -115,8 +119,9 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                     ..sort(
                       (a, b) => a.localizedName.compareTo(b.localizedName),
                     );
-                  final typeName =
-                      AllergenTypeHelper.getLocalizedNameForType(typeId);
+                  final typeName = AllergenTypeHelper.getLocalizedNameForType(
+                    typeId,
+                  );
                   final typeColor = AllergenTypeHelper.getColorForType(typeId);
 
                   return Column(
@@ -130,12 +135,11 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                             const SizedBox(width: 8),
                             Text(
                               typeName,
-                              style: Theme.of(
-                                context,
-                              ).textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w600,
-                                color: typeColor,
-                              ),
+                              style: Theme.of(context).textTheme.titleMedium
+                                  ?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: typeColor,
+                                  ),
                             ),
                           ],
                         ),
@@ -213,14 +217,12 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
               ListTile(
                 title: const Text('Oceni aplikaciju'),
                 leading: const Icon(Icons.star_outline),
-                onTap: () =>
-                    context.read<ExternalActions>().requestAppReview(),
+                onTap: () => context.read<ExternalActions>().requestAppReview(),
               ),
-              ListTile(
-                title: const Text('Politika privatnosti'),
-                leading: const Icon(Icons.privacy_tip_outlined),
-                onTap: () =>
-                    context.read<ExternalActions>().openPrivacyPolicy(),
+              ExternalLinkTile(
+                title: 'Politika privatnosti',
+                icon: Icons.privacy_tip_outlined,
+                uri: Uri.parse(Links.privacyPolicy),
               ),
             ],
           ),

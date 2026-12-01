@@ -195,3 +195,10 @@ The HTTPS investigation is closed. Udahni uses the published HTTP feed for daily
 `57aeecf` and `63bb3b9` have equivalent patches on the two sides of merge `22bc8a6`.
 The pre-integration report marks this case with `=`. The finish check fetches
 `origin/main` and verifies that the task's result commit is reachable from it.
+
+
+## 2026-12-01 — Shared Serbia Open Data identity
+
+Udahni names its first tab Pregled, including its app bar, tooltip and introductory card. About shows Udahni beside Serbia Open Data, feedback, portfolio and privacy links before pollen metadata. Allergen failures are scoped to the reference section with a retry; static app information remains available offline. Existing measurement dates and saved-reading status already cover overview freshness in Serbian.
+
+ExternalActions opens both web and email destinations. Failed platform handlers show a selectable address and a copy action, including from the existing privacy settings path. Feedback includes Udahni and package version when metadata is available. The existing Provider architecture, Flutter analyze/test CI, and dependencies cover this bounded work; no additional harness bundle or hooks are needed.

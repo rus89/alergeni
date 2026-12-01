@@ -19,11 +19,7 @@ class MainScreen extends StatefulWidget {
 class _MainScreenState extends State<MainScreen> {
   int _currentIndex = 0;
 
-  static const _tabTitles = [
-    'Početna',
-    'Mapa mernih stanica',
-    'O aplikaciji',
-  ];
+  static const _tabTitles = ['Pregled', 'Mapa mernih stanica', 'O aplikaciji'];
 
   final List<Widget> _screens = [
     const HomeScreen(),
@@ -58,8 +54,8 @@ class _MainScreenState extends State<MainScreen> {
           NavigationDestination(
             icon: Icon(Icons.home_outlined),
             selectedIcon: Icon(Icons.home),
-            label: 'Početna',
-            tooltip: 'Početna',
+            label: 'Pregled',
+            tooltip: 'Pregled',
           ),
           NavigationDestination(
             icon: Icon(Icons.map_outlined),

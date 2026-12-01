@@ -4,12 +4,16 @@
 import 'package:udahni/core/services/external_actions.dart';
 
 class FakeExternalActions implements ExternalActions {
-  int openPrivacyPolicyCallCount = 0;
+  final List<Uri> openedLinks = [];
+  bool canOpenLink = true;
+  Object? linkError;
   int requestAppReviewCallCount = 0;
 
   @override
-  Future<void> openPrivacyPolicy() async {
-    openPrivacyPolicyCallCount++;
+  Future<bool> openLink(Uri uri) async {
+    openedLinks.add(uri);
+    if (linkError != null) throw linkError!;
+    return canOpenLink;
   }
 
   @override

@@ -4,12 +4,14 @@
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
+import 'package:udahni/core/constants/links.dart';
 import 'package:udahni/core/helpers/allergen_type_helper.dart';
 import 'package:udahni/core/helpers/severity_helper.dart';
 import 'package:udahni/core/theme/app_theme.dart';
 import 'package:udahni/data/models/allergen.dart';
 import 'package:udahni/presentation/viewmodels/home_view_model.dart';
 import 'package:udahni/presentation/widgets/error_state.dart';
+import 'package:udahni/presentation/widgets/external_link_tile.dart';
 
 //--------------------------------------------------------------------------
 class AboutScreen extends StatefulWidget {
@@ -26,29 +28,28 @@ class _AboutScreenState extends State<AboutScreen> {
   @override
   void initState() {
     super.initState();
-    PackageInfo.fromPlatform().then((info) {
+    _loadVersion();
+  }
+
+  Future<void> _loadVersion() async {
+    try {
+      final info = await PackageInfo.fromPlatform();
       if (!mounted) return;
       setState(() => _version = info.version);
-    });
+    } catch (_) {
+      // App information stays available even when package metadata is unavailable.
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final viewModel = context.watch<HomeViewModel>();
-    final allergens = viewModel.allergens;
-
-    return allergens == null
-        ? viewModel.error != null
-              ? ErrorState(
-                  error: viewModel.error!,
-                  onRetry: viewModel.fetchAllergens,
-                )
-              : const Center(child: CircularProgressIndicator())
-        : _buildBody(context, allergens);
+    return _buildBody(context, viewModel);
   }
 
   //--------------------------------------------------------------------------
-  Widget _buildBody(BuildContext context, List<Allergen> allergens) {
+  Widget _buildBody(BuildContext context, HomeViewModel viewModel) {
+    final allergens = viewModel.allergens;
     final mutedTextColor = Theme.of(context).colorScheme.onSurfaceVariant;
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16.0),
@@ -68,6 +69,11 @@ class _AboutScreenState extends State<AboutScreen> {
                   ),
                 ),
 
+                const SizedBox(height: 4),
+                const Text('Serbia Open Data'),
+                const SizedBox(height: 4),
+                const Text('Polen i alergeni u Srbiji'),
+
                 // version
                 const SizedBox(height: 4.0),
                 Text(
@@ -78,6 +84,21 @@ class _AboutScreenState extends State<AboutScreen> {
                 ),
 
                 const SizedBox(height: 16.0),
+                ExternalLinkTile(
+                  title: 'Pošalji povratnu informaciju',
+                  icon: Icons.mail_outline,
+                  uri: Links.feedback(version: _version),
+                ),
+                ExternalLinkTile(
+                  title: 'Sve aplikacije',
+                  icon: Icons.apps_outlined,
+                  uri: Uri.parse(Links.portfolio),
+                ),
+                ExternalLinkTile(
+                  title: 'Politika privatnosti',
+                  icon: Icons.privacy_tip_outlined,
+                  uri: Uri.parse(Links.privacyPolicy),
+                ),
                 const Divider(height: 32.0),
 
                 // data source
@@ -85,8 +106,13 @@ class _AboutScreenState extends State<AboutScreen> {
                   context: context,
                   title: 'Izvor podataka',
                   content:
-                      'Otvoreni podaci Republike Srbije - Pollen Data API (https://data.gov.rs/)',
+                      'Agencija za zaštitu životne sredine (SEPA) — otvoreni podaci o polenu.',
                   icon: Icons.data_usage,
+                ),
+                ExternalLinkTile(
+                  title: 'SEPA podaci o polenu',
+                  icon: Icons.source_outlined,
+                  uri: Uri.parse(Links.pollenSource),
                 ),
 
                 // update frequency
@@ -124,7 +150,19 @@ class _AboutScreenState extends State<AboutScreen> {
                   ),
                 ),
                 const SizedBox(height: 12.0),
-                _buildAllergensTable(context, allergens),
+                if (viewModel.allergensError case final error?) ...[
+                  ErrorState(error: error, onRetry: viewModel.fetchAllergens),
+                  const SizedBox(height: 12),
+                ],
+                if (allergens != null)
+                  _buildAllergensTable(context, allergens)
+                else if (viewModel.allergensError == null)
+                  const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: CircularProgressIndicator(
+                      semanticsLabel: 'Učitavanje alergena',
+                    ),
+                  ),
 
                 const SizedBox(height: 24.0),
                 const Divider(height: 32.0),
@@ -146,10 +184,7 @@ class _AboutScreenState extends State<AboutScreen> {
   }
 
   //--------------------------------------------------------------------------
-  Widget _buildAllergensTable(
-    BuildContext context,
-    List<Allergen> allergens,
-  ) {
+  Widget _buildAllergensTable(BuildContext context, List<Allergen> allergens) {
     if (allergens.isEmpty) {
       return const Center(child: Text('Nema dostupnih alergena'));
     }

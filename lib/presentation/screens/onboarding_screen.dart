@@ -26,7 +26,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     ),
     _CardData(
       icon: Icons.home_outlined,
-      title: 'Početna',
+      title: 'Pregled',
       subtitle:
           'Svaki dan dobijate snimak stanja polena za vašu lokaciju — '
           'birajte stanicu i pratite nivoe ozbiljnosti.',
@@ -87,10 +87,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     child: const Text('Preskoči'),
                   ),
                   const Spacer(),
-                  _PageIndicator(
-                    count: _cards.length,
-                    current: _currentPage,
-                  ),
+                  _PageIndicator(count: _cards.length, current: _currentPage),
                   const Spacer(),
                   isLast
                       ? FilledButton(
@@ -129,13 +126,17 @@ class _OnboardingCard extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(data.icon, size: 80, color: Theme.of(context).colorScheme.primary),
+          Icon(
+            data.icon,
+            size: 80,
+            color: Theme.of(context).colorScheme.primary,
+          ),
           const SizedBox(height: 32),
           Text(
             data.title,
-            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 16),

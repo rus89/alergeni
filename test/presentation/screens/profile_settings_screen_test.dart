@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:udahni/core/services/external_actions.dart';
+import 'package:udahni/core/constants/links.dart';
 import 'package:udahni/core/services/onboarding_service.dart';
 import 'package:udahni/presentation/screens/profile_settings_screen.dart';
 import 'package:udahni/presentation/widgets/hint_card.dart';
@@ -24,7 +25,9 @@ Widget _buildTestApp(
   final repo = FakePollenRepository();
   return MultiProvider(
     providers: [
-      ChangeNotifierProvider(create: (_) => HomeViewModel(pollenRepository: repo)),
+      ChangeNotifierProvider(
+        create: (_) => HomeViewModel(pollenRepository: repo),
+      ),
       ChangeNotifierProvider(create: (_) => PersonalAllergenViewModel()),
       Provider<OnboardingService>.value(value: service),
       Provider<ExternalActions>.value(
@@ -90,7 +93,9 @@ void main() {
       expect(actions.requestAppReviewCallCount, equals(1));
     });
 
-    testWidgets('tapping Politika privatnosti opens privacy policy', (tester) async {
+    testWidgets('tapping Politika privatnosti opens privacy policy', (
+      tester,
+    ) async {
       final actions = FakeExternalActions();
       await tester.pumpWidget(
         _buildTestApp(FakeOnboardingService(), externalActions: actions),
@@ -100,10 +105,12 @@ void main() {
       await tester.tap(find.text('Politika privatnosti'));
       await tester.pump();
 
-      expect(actions.openPrivacyPolicyCallCount, equals(1));
+      expect(actions.openedLinks, [Uri.parse(Links.privacyPolicy)]);
     });
 
-    testWidgets('dismissing hint calls markScreenVisited and hides card', (tester) async {
+    testWidgets('dismissing hint calls markScreenVisited and hides card', (
+      tester,
+    ) async {
       final service = FakeOnboardingService();
       await tester.pumpWidget(_buildTestApp(service));
       await tester.pumpAndSettle();
@@ -112,7 +119,10 @@ void main() {
       await tester.pump();
 
       expect(service.markScreenVisitedCalled, isTrue);
-      expect(service.lastMarkScreenVisitedKey, equals(OnboardingService.allergensKey));
+      expect(
+        service.lastMarkScreenVisitedKey,
+        equals(OnboardingService.allergensKey),
+      );
       expect(find.byType(HintCard), findsNothing);
     });
   });

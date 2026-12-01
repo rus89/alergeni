@@ -71,6 +71,7 @@ class HomeViewModel extends ChangeNotifier {
       _allergensError ??
       _allergenTypesError ??
       _pollenDataError;
+  AppError? get allergensError => _allergensError;
   int get lowCount => _lowCount;
   int get mediumCount => _mediumCount;
   int get highCount => _highCount;

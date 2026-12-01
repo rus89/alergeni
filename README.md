@@ -24,7 +24,7 @@ Track 26 allergens across 29 monitoring stations, see what's in the air near you
 
 ### Five Screens
 
-- **Početna (Home)** — Daily snapshot card, top allergens ranked by concentration, weekly trend summary, and location selector
+- **Pregled (Overview)** — Daily snapshot card, top allergens ranked by concentration, weekly trend summary, and location selector
 - **Mapa (Map)** — Interactive map of all monitoring stations; tap any pin to inspect current concentrations
 - **Podešavanja (Profile)** — Personal allergen selection; chosen allergens are highlighted throughout the app
 - **Uvod (Onboarding)** — Guided first-run experience with location auto-detection
@@ -100,6 +100,8 @@ dart format .         # format all Dart files
 ---
 
 ## Architecture
+
+Udahni is part of Serbia Open Data. Follow the [shared app conventions](https://github.com/rus89/serbia-open-data-website#keeping-the-apps-in-sync) when changing navigation, About, feedback, privacy links, or data freshness labels.
 
 MVVM with Provider. Three layers with no domain/use-case layer in between — ViewModels call the repository directly.
 
