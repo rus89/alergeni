@@ -71,10 +71,32 @@ Use `production_status` to follow the release through Google Play review and pub
 
 ## Store listing (Play Console)
 
-Done in Google Play Console, not in the repo:
+The expected Serbian title and short description live in `aso/sr.json`. Keep
+these fields aligned with the approved copy for the task. Use the shared checker
+from the companion `serbia-open-data-website` checkout. Replace `REF` with the
+app repository commit recorded before editing the listing.
 
-- Short and full description, screenshots, feature graphic, app icon (icon is in the app as `@mipmap/launcher_icon`).
-- Content rating, privacy policy URL if required, target audience.
+```sh
+./scripts/aso check udahni --locale sr --base REF --fields title
+./scripts/aso verify-live udahni --locale sr --country RS
+```
+
+For a title-only task, `check` validates the copy and rejects changes to the
+short description. Include each approved field in `--fields` when the task also
+changes it. Review the exact before/after diff. A draft task finishes after this
+check passes and the copy is reviewed. A publishing task finishes after
+`verify-live` confirms the approved fields on the live Serbian storefront.
+Pending review, mismatches, and unavailable observations require follow-up.
+
+Record the pre-change date, Serbian listing visitors by traffic source, and
+first-time acquisitions from Play Console before publishing. Download growth
+requires a later comparison over a defined period with seasonality considered.
+
+Submit listing changes in Play Console. The production Fastlane lane uploads
+the app bundle and skips listing metadata, images, and screenshots. Full
+description, screenshots, feature graphic, app icon, content rating, privacy
+policy URL, and target audience are maintained in Console. The app icon is
+included in the app as `@mipmap/launcher_icon`.
 
 ## Before uploading
 

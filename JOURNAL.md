@@ -213,3 +213,11 @@ within the 108-unit layer; generator inset is zero. This retains the reviewed tw
 symbol width inside the visible launcher mask. The icon set name stays AppIcon; the script
 preserves Xcode settings because the launcher's Xcode setting matcher also matches the
 unrelated Swift asset-symbol setting. No dependencies, release version, or tags change.
+
+## 2026-12-01 — ASO completion checks
+
+Serbian title and short-description expectations are versioned in `aso/sr.json`.
+The companion website repository provides shared draft and live-store checks.
+The app production lane skips listing metadata and screenshots, so bundle
+publication cannot establish that approved listing copy is publicly visible.
+Download outcomes need a dated Console baseline and a later seasonal comparison.

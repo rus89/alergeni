@@ -264,3 +264,11 @@ Use `fakeAsync` (from the `fake_async` package) for time-dependent and async tes
 
 `integration_test/screenshot_test.dart` — screenshot capture integration test.
 Run via the screenshot pipeline script, NOT via `flutter test` (requires a running emulator).
+
+## ASO tasks
+
+Version the approved Serbian title and short description in `aso/sr.json`.
+Follow the shared `aso check` and `aso verify-live` completion gates in
+[the store listing workflow](docs/play_store.md#store-listing-play-console).
+Record a dated Play Console baseline before publishing and evaluate download
+outcomes after the agreed observation period.
