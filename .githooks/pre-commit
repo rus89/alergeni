@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# ABOUTME: Checks the formatting of staged Dart files without rewriting or staging changes.
+# ABOUTME: Runs the Flutter analyzer and the full test suite before every commit.
+set -euo pipefail
+
+project=$(git rev-parse --show-toplevel)
+cd "$project"
+git_variables=$(git rev-parse --local-env-vars)
+
+# Flutter and Dart inspect the SDK's own Git checkout, including in linked app worktrees.
+clear_git_environment() {
+  local variable
+  for variable in $git_variables; do
+    unset "$variable"
+  done
+}
+
+git diff --cached --name-only --diff-filter=ACMR -z -- '*.dart' |
+  while IFS= read -r -d '' file; do
+    # A tracked symlink can also end in .dart. Only format regular index entries.
+    entry=$(git --literal-pathspecs ls-files --stage -- "$file")
+    case "$entry" in
+      100644*|100755*) ;;
+      *) continue ;;
+    esac
+    if ! git cat-file blob ":0:$file" | (
+      clear_git_environment
+      dart format --stdin-name="$file" --output=none --set-exit-if-changed
+    ); then
+      printf 'Check formatting of the staged Dart file: %s\n' "$file" >&2
+      exit 1
+    fi
+  done
+
+clear_git_environment
+flutter analyze --no-pub
+flutter test --no-pub

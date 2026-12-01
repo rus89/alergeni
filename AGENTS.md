@@ -8,6 +8,12 @@
 - Run the applicable checks and report what passed. Commit the task changes, run Git hooks normally, merge through the repository’s usual process and verify the result on freshly fetched `origin/main`.
 - Ask delegated agents to read this repository’s `AGENTS.md`. Reuse the existing harness. Superpowers and ECC are opt-in references. Ask Milan before adding hooks, MCP servers or installers.
 
+## Git hooks
+
+From the app root, run `flutter pub get` and enable the tracked hook once per clone with `git config --local core.hooksPath .githooks`. If you already use a custom hooks directory, integrate [.githooks/pre-commit](.githooks/pre-commit) with it before switching. Run `git hook run pre-commit` to verify setup.
+
+Every commit checks staged Dart formatting without changing the index or working files, then runs `flutter analyze --no-pub` and `flutter test --no-pub` on the working tree. Run `flutter pub get` again after dependency changes. Claude’s project hooks use Node.js and jq. They check Git hook setup at startup, format edited Dart files, and run an individual matching unit or widget test when present. Submitting a prompt starts no Flutter commands. Keep machine-specific Claude hooks and permissions in `.claude/settings.local.json`. Run `./scripts/test-hooks.sh` when changing hook behavior.
+
 ## Android emulator review
 
 After each app change, rebuild and relaunch the affected app on a visible Android emulator. Open the changed screen, verify it is in the foreground, and leave it running for Milan to inspect. When changing several apps, use a separate emulator for each when available.

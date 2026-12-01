@@ -49,6 +49,16 @@ app.*.map.json
 *.jks
 *.keystore
 .claude/
+!/.claude/
+/.claude/*
+!/.claude/settings.json
+!/.claude/hooks/
+/.claude/hooks/*
+!/.claude/hooks/protect-files.sh
+!/.claude/hooks/block-dangerous-commands.js
+!/.claude/hooks/protect-secrets.js
+!/.claude/hooks/session_start.sh
+!/.claude/hooks/after-dart-edit.js
 
 # Fastlane and Bundler
 /.bundle/
