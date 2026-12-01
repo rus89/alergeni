@@ -1,6 +1,8 @@
 // ABOUTME: About tab content — allergen reference table, data source credits, and app version.
 // ABOUTME: Shows allergenicity index legend for all tracked allergens.
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -8,6 +10,7 @@ import 'package:provider/provider.dart';
 import 'package:udahni/core/constants/links.dart';
 import 'package:udahni/core/helpers/allergen_type_helper.dart';
 import 'package:udahni/core/helpers/severity_helper.dart';
+import 'package:udahni/core/services/onboarding_service.dart';
 import 'package:udahni/data/models/allergen.dart';
 import 'package:udahni/presentation/viewmodels/home_view_model.dart';
 import 'package:udahni/presentation/widgets/error_state.dart';
@@ -39,6 +42,14 @@ class _AboutScreenState extends State<AboutScreen> {
     } catch (_) {
       // App information stays available even when package metadata is unavailable.
     }
+  }
+
+  Future<void> _replayIntro() async {
+    final service = context.read<OnboardingService>();
+    final navigator = Navigator.of(context);
+    await service.resetOnboarding();
+    if (!mounted) return;
+    unawaited(navigator.pushReplacementNamed('/onboarding'));
   }
 
   @override
@@ -131,7 +142,8 @@ class _AboutScreenState extends State<AboutScreen> {
             title: 'Izvor podataka',
             content:
                 'Agencija za zaštitu životne sredine (SEPA) objavljuje '
-                'merenja koncentracije polena po mernoj stanici i datumu. '
+                'dnevna merenja koncentracije polena po mernoj stanici i datumu, '
+                'kao i nedeljne sažetke. '
                 'Opis izvornog skupa dostupan je na portalu data.gov.rs.',
             icon: Icons.open_in_new,
             link: TextButton(
@@ -146,7 +158,8 @@ class _AboutScreenState extends State<AboutScreen> {
             icon: Icons.apps,
             title: 'Sve aplikacije',
             subtitle: 'Serbia Open Data — sajt izdavača',
-            uri: Uri.parse(Links.portfolio),
+            onTap: () =>
+                ExternalLinkTile.open(context, Uri.parse(Links.portfolio)),
           ),
           if (!kIsWeb) ...[
             const SizedBox(height: 12),
@@ -155,7 +168,8 @@ class _AboutScreenState extends State<AboutScreen> {
               icon: Icons.star_rate,
               title: 'Oceni aplikaciju',
               subtitle: 'Otvori Google Play prodavnicu',
-              uri: Uri.parse(Links.playStore),
+              onTap: () =>
+                  ExternalLinkTile.open(context, Uri.parse(Links.playStore)),
             ),
           ],
           const SizedBox(height: 12),
@@ -164,7 +178,10 @@ class _AboutScreenState extends State<AboutScreen> {
             icon: Icons.mail_outline,
             title: 'Pošalji povratnu informaciju',
             subtitle: Links.feedbackEmail,
-            uri: Links.feedback(version: _version),
+            onTap: () => ExternalLinkTile.open(
+              context,
+              Links.feedback(version: _version),
+            ),
           ),
           const SizedBox(height: 12),
           _buildActionCard(
@@ -172,31 +189,18 @@ class _AboutScreenState extends State<AboutScreen> {
             icon: Icons.privacy_tip_outlined,
             title: 'Politika privatnosti',
             subtitle: 'Otvori u pregledaču',
-            uri: Uri.parse(Links.privacyPolicy),
+            onTap: () =>
+                ExternalLinkTile.open(context, Uri.parse(Links.privacyPolicy)),
           ),
-          // update frequency
-          const SizedBox(height: 16.0),
-          _buildInfoCard(
+          const SizedBox(height: 12),
+          _buildActionCard(
             context: context,
-            title: 'Učestalost ažuriranja',
-            content:
-                'Podaci o koncentracijama polena se ažuriraju nedeljno tokom sezone praćenja polena (februar - oktobar).',
-            icon: Icons.update,
+            icon: Icons.replay_outlined,
+            title: 'Ponovi uvod',
+            subtitle: 'Kratak vodič kroz aplikaciju',
+            onTap: _replayIntro,
           ),
-
-          // statistics
-          const SizedBox(height: 16.0),
-          _buildInfoCard(
-            context: context,
-            title: 'Statistika korišćenja',
-            content:
-                '29 mernih stanica \n'
-                '26 praćenih alergena',
-            icon: Icons.bar_chart,
-          ),
-
-          const SizedBox(height: 24.0),
-          const Divider(height: 32.0),
+          const SizedBox(height: 24),
 
           // Allergens table
           Align(
@@ -224,18 +228,6 @@ class _AboutScreenState extends State<AboutScreen> {
                 ),
               ),
             ),
-
-          const SizedBox(height: 24.0),
-          const Divider(height: 32.0),
-
-          // developer info
-          Text(
-            'Aplikaciju je razvio samostalni programer kao lični projekat sa ciljem pružanja korisnih informacija osobama koje pate od alergija na polen.',
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(color: mutedTextColor),
-            textAlign: TextAlign.center,
-          ),
         ],
       ),
     );
@@ -516,7 +508,7 @@ class _AboutScreenState extends State<AboutScreen> {
     required IconData icon,
     required String title,
     required String subtitle,
-    required Uri uri,
+    required VoidCallback onTap,
   }) {
     final theme = Theme.of(context);
     return Card(
@@ -531,7 +523,7 @@ class _AboutScreenState extends State<AboutScreen> {
         title: Text(title, style: theme.textTheme.titleMedium),
         subtitle: Text(subtitle, style: theme.textTheme.bodySmall),
         trailing: const Icon(Icons.chevron_right),
-        onTap: () => ExternalLinkTile.open(context, uri),
+        onTap: onTap,
       ),
     );
   }

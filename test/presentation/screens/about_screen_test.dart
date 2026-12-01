@@ -11,6 +11,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:udahni/core/constants/links.dart';
 import 'package:udahni/core/errors/app_error.dart';
 import 'package:udahni/core/services/external_actions.dart';
+import 'package:udahni/core/services/onboarding_service.dart';
+import 'package:udahni/presentation/screens/onboarding_screen.dart';
 import 'package:udahni/presentation/screens/about_screen.dart';
 import 'package:udahni/presentation/viewmodels/home_view_model.dart';
 
@@ -111,8 +113,7 @@ void main() {
           if (!kIsWeb) 'Oceni aplikaciju',
           'Pošalji povratnu informaciju',
           'Politika privatnosti',
-          'Učestalost ažuriranja',
-          'Statistika korišćenja',
+          'Ponovi uvod',
           'Praćeni alergeni',
         ]) {
           final item = find.text(label);
@@ -125,8 +126,105 @@ void main() {
           previous = tester.getTopLeft(item).dy;
         }
         if (kIsWeb) expect(find.text('Oceni aplikaciju'), findsNothing);
+        expect(find.text('Učestalost ažuriranja'), findsNothing);
+        expect(find.text('Statistika korišćenja'), findsNothing);
+        expect(find.textContaining('Aplikaciju je razvio'), findsNothing);
+        expect(find.textContaining('29 mernih stanica'), findsNothing);
+        expect(find.textContaining('26 praćenih alergena'), findsNothing);
+        expect(find.textContaining('dnevna merenja'), findsOneWidget);
+        expect(find.textContaining('nedeljne sažetke'), findsOneWidget);
+        final privacyCard = find.ancestor(
+          of: find.text('Politika privatnosti'),
+          matching: find.byType(Card),
+        );
+        final replayCard = find.ancestor(
+          of: find.text('Ponovi uvod'),
+          matching: find.byType(Card),
+        );
+        expect(
+          tester.getSize(replayCard).width,
+          tester.getSize(privacyCard).width,
+        );
+        expect(
+          tester.getTopLeft(replayCard).dx,
+          tester.getTopLeft(privacyCard).dx,
+        );
+        expect(
+          tester.getTopLeft(replayCard).dy -
+              tester.getBottomLeft(privacyCard).dy,
+          12,
+        );
+        expect(
+          tester.getTopLeft(find.text('Praćeni alergeni')).dy -
+              tester.getBottomLeft(replayCard).dy,
+          24,
+        );
+        expect(
+          find.descendant(
+            of: replayCard,
+            matching: find.byIcon(Icons.replay_outlined),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: replayCard,
+            matching: find.byIcon(Icons.chevron_right),
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Kratak vodič kroz aplikaciju'), findsOneWidget);
       },
     );
+
+    testWidgets('replays the actual intro and completes it', (tester) async {
+      final service = OnboardingService();
+      await service.markOnboardingComplete();
+      await service.markScreenVisited(OnboardingService.homeKey);
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider(
+              create: (_) => HomeViewModel(
+                pollenRepository: FakePollenRepository()
+                  ..allergensResult = [makeAllergen()],
+              )..fetchAllergens(),
+            ),
+            Provider<OnboardingService>.value(value: service),
+          ],
+          child: MaterialApp(
+            routes: {
+              '/': (_) => const Scaffold(body: AboutScreen()),
+              '/onboarding': (_) => const OnboardingScreen(),
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final replay = find.widgetWithText(ListTile, 'Ponovi uvod');
+      await tester.ensureVisible(replay);
+      // The icon area also starts the intro, beyond the text itself.
+      await tester.tapAt(tester.getTopLeft(replay) + const Offset(24, 24));
+      await tester.pumpAndSettle();
+      expect(find.byType(OnboardingScreen), findsOneWidget);
+      expect(find.text('Dobrodošli'), findsOneWidget);
+      expect(await service.isOnboardingComplete(), isFalse);
+      expect(
+        await service.hasVisitedScreen(OnboardingService.homeKey),
+        isFalse,
+      );
+      for (final title in ['Pregled', 'Mapa', 'Moji alergeni']) {
+        await tester.tap(find.text('Dalje'));
+        await tester.pumpAndSettle();
+        expect(find.text(title), findsOneWidget);
+      }
+      await tester.tap(find.text('Počni'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AboutScreen), findsOneWidget);
+      expect(find.byType(OnboardingScreen), findsNothing);
+      expect(await service.isOnboardingComplete(), isTrue);
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets('pairs the first two information cards on desktop', (
       tester,
