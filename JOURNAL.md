@@ -221,3 +221,9 @@ The companion website repository provides shared draft and live-store checks.
 The app production lane skips listing metadata and screenshots, so bundle
 publication cannot establish that approved listing copy is publicly visible.
 Download outcomes need a dated Console baseline and a later seasonal comparison.
+
+## 2026-12-01 — ASO agent entry instructions
+
+The root `AGENTS.md` points Codex agents to the store listing workflow and its
+draft and live verification gates. A separate app worktree must be passed with
+`--app-dir` so the checker reads the copy being reviewed.
