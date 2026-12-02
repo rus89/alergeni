@@ -116,3 +116,21 @@ For title or short-description work, follow the [store listing workflow](docs/pl
 ```
 
 Use the recorded commit for `REF` and the requested fields for `--fields`. A draft is ready once the check passes and the exact copy diff has been reviewed. Publish only when requested. Record the dated Play Console baseline before publication and verify the requested fields on the public Serbian storefront afterwards. Pending review or unavailable readback leaves publication unverified. For growth claims, compare Serbian listing visitors and first-time installs over the agreed window.
+
+## Government attribution
+
+Keep `assets/government_sources.json` as the bundled source of the exact About
+disclaimer and official dataset links. Keep Serbian full-description copy at
+`aso/sr-full-description.txt`, with the same disclaimer in the first paragraph
+and every source URL on its own line. Follow [full-description checks](docs/play_store.md#government-attribution-and-full-description-checks):
+standalone Flutter checks run offline after dependency setup; the companion
+`scripts/aso check-sources` checks the draft, and `verify-live --fields full_description`
+checks the public listing only after separately authorized publication.
+
+Run `flutter test --no-pub test/government_disclosure_test.dart` for the focused
+build check. It reaches About through the actual app navigation offline and pins
+the exact disclaimer and required source destinations independently of the asset.
+
+Android's `checkGovernmentDisclosure` task is required by `preBuild` in debug,
+profile, and release modes, and runs the offline listing and reachable-UI tests.
+Do not bypass this check when preparing APKs or app bundles.

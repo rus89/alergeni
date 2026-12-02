@@ -235,3 +235,25 @@ The README leads with the pollen question Udahni answers and its Google Play lin
 ## 2026-12-01 — Shared agent tools
 
 The Git task checker and both shared skills travel with the app so a standalone checkout can use them. Each skill has one source under `.agents/skills/` and a local Claude discovery link.
+
+## 2026-12-02 — Government attribution in About and Serbian listing
+
+About reads the exact independence sentence and official source destinations
+from bundled `assets/government_sources.json`; offline availability does not
+depend on loading remote data. Source links retain existing platform actions.
+The Serbian full description now lives at `aso/sr-full-description.txt`, with the
+same sentence in its first paragraph and official URLs on separate lines.
+Publication remains separate from preparing and checking this draft.
+
+The SEPA POLEN - API catalog describes the concentrations, allergens and
+locations used by PollenApiService. The public Serbian listing was read on
+2 December 2026. Its useful introduction, map, saved-station and medical-limit
+copy was retained; unsupported year-trend claims and the unrelated MUP wording
+were removed. Current measurement-date, saved-reading and personal-allergen
+behavior grounds the replacement wording.
+
+The exact disclaimer is placed in the identity header immediately below the
+publisher so it is visible on opening About on a phone. The focused build test
+asserts initial-viewport visibility before scrolling and pins every required
+source URL independently of the asset. Asset I/O gets real event-loop turns with a bounded frame check; no timed
+I/O sleep is used.

@@ -1,0 +1,9 @@
+{
+  "disclaimer": "Ova aplikacija ne predstavlja nijedan državni organ.",
+  "sources": [
+    {
+      "label": "SEPA podaci o polenu",
+      "url": "https://data.gov.rs/sr/datasets/polen-api/"
+    }
+  ]
+}

@@ -37,6 +37,8 @@ Widget _buildTestApp(FakePollenRepository repo, {ExternalActions? actions}) {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() => rootBundle.evict('assets/government_sources.json'));
   setUp(() => SharedPreferences.setMockInitialValues({}));
   group('AboutScreen', () {
     testWidgets(
@@ -59,10 +61,10 @@ void main() {
             actions: actions,
           ),
         );
-        await tester.pumpAndSettle();
+        await _settleAbout(tester);
         await tester.ensureVisible(find.text('Pošalji povratnu informaciju'));
         await tester.tap(find.text('Pošalji povratnu informaciju'));
-        await tester.pumpAndSettle();
+        await _settleAbout(tester);
         expect(
           actions.openedLinks.single.queryParameters['body'],
           'Aplikacija: Udahni\n\n',
@@ -84,7 +86,7 @@ void main() {
       final repo = FakePollenRepository()..allergensResult = [makeAllergen()];
 
       await tester.pumpWidget(_buildTestApp(repo));
-      await tester.pumpAndSettle();
+      await _settleAbout(tester);
 
       expect(find.text('Verzija 1.1.0'), findsOneWidget);
     });
@@ -99,7 +101,7 @@ void main() {
             FakePollenRepository()..allergensResult = [makeAllergen()],
           ),
         );
-        await tester.pumpAndSettle();
+        await _settleAbout(tester);
 
         final logo = find.image(const AssetImage('assets/icon/icon.png'));
         final identity = find.ancestor(
@@ -235,12 +237,12 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      await _settleAbout(tester);
       final replay = find.widgetWithText(ListTile, 'Ponovi uvod');
       await tester.ensureVisible(replay);
       // The icon area also starts the intro, beyond the text itself.
       await tester.tapAt(tester.getTopLeft(replay) + const Offset(24, 24));
-      await tester.pumpAndSettle();
+      await _settleAbout(tester);
       expect(find.byType(OnboardingScreen), findsOneWidget);
       expect(find.text('Dobrodošli'), findsOneWidget);
       expect(await service.isOnboardingComplete(), isFalse);
@@ -250,11 +252,11 @@ void main() {
       );
       for (final title in ['Pregled', 'Mapa', 'Moji alergeni']) {
         await tester.tap(find.text('Dalje'));
-        await tester.pumpAndSettle();
+        await _settleAbout(tester);
         expect(find.text(title), findsOneWidget);
       }
       await tester.tap(find.text('Počni'));
-      await tester.pumpAndSettle();
+      await _settleAbout(tester);
       expect(find.byType(AboutScreen), findsOneWidget);
       expect(find.byType(OnboardingScreen), findsNothing);
       expect(await service.isOnboardingComplete(), isTrue);
@@ -272,7 +274,7 @@ void main() {
           FakePollenRepository()..allergensResult = [makeAllergen()],
         ),
       );
-      await tester.pumpAndSettle();
+      await _settleAbout(tester);
       final about = tester.getTopLeft(find.text('O aplikaciji'));
       final independence = tester.getTopLeft(
         find.text('Napomena o nezavisnosti'),
@@ -290,7 +292,7 @@ void main() {
       final repo = FakePollenRepository()
         ..allergensError = const NoInternetError();
       await tester.pumpWidget(_buildTestApp(repo));
-      await tester.pumpAndSettle();
+      await _settleAbout(tester);
 
       expect(find.text('Udahni'), findsOneWidget);
       expect(find.text('Serbia Open Data'), findsOneWidget);
@@ -304,7 +306,7 @@ void main() {
       repo.allergensError = null;
       repo.allergensResult = [makeAllergen()];
       await tester.tap(retry);
-      await tester.pumpAndSettle();
+      await _settleAbout(tester);
       expect(find.text('Breza'), findsOneWidget);
       expect(find.text('Serbia Open Data'), findsOneWidget);
     });
@@ -341,7 +343,7 @@ void main() {
           actions: actions,
         ),
       );
-      await tester.pumpAndSettle();
+      await _settleAbout(tester);
       for (final title in [
         if (!kIsWeb) 'Oceni aplikaciju',
         'Sve aplikacije',
@@ -352,7 +354,7 @@ void main() {
         final link = find.text(title);
         await tester.ensureVisible(link);
         await tester.tap(link);
-        await tester.pumpAndSettle();
+        await _settleAbout(tester);
       }
       expect(actions.openedLinks.sublist(0, actions.openedLinks.length - 1), [
         if (!kIsWeb)
@@ -403,17 +405,17 @@ void main() {
               actions: actions,
             ),
           );
-          await tester.pumpAndSettle();
+          await _settleAbout(tester);
           final link = find.text(
             throws ? 'Pošalji povratnu informaciju' : 'Sve aplikacije',
           );
           await tester.ensureVisible(link);
           await tester.tap(link);
-          await tester.pumpAndSettle();
+          await _settleAbout(tester);
           final address = throws ? Links.feedbackEmail : Links.portfolio;
           expect(find.widgetWithText(SelectableText, address), findsOneWidget);
           await tester.tap(find.text('Kopiraj adresu'));
-          await tester.pumpAndSettle();
+          await _settleAbout(tester);
           expect(copied, address);
           expect(find.text('Adresa je kopirana'), findsOneWidget);
           expect(tester.takeException(), isNull);
@@ -434,10 +436,28 @@ void main() {
           FakePollenRepository()..allergensResult = [makeAllergen()],
         ),
       );
-      await tester.pumpAndSettle();
+      await _settleAbout(tester);
       await tester.ensureVisible(find.text('Politika privatnosti'));
-      await tester.pumpAndSettle();
+      await _settleAbout(tester);
       expect(tester.takeException(), isNull);
     });
   });
+}
+
+Future<void> _settleAbout(WidgetTester tester) async {
+  await tester.pumpAndSettle();
+  if (find.byType(AboutScreen).evaluate().isEmpty) return;
+  // Let bundled asset I/O finish, then check a bounded number of frames.
+  for (var attempt = 0; attempt < 20; attempt++) {
+    await tester.runAsync(() => Future<void>(() {}));
+    await tester.pump();
+    if (find
+        .text('Ova aplikacija ne predstavlja nijedan državni organ.')
+        .evaluate()
+        .isNotEmpty) {
+      await tester.pumpAndSettle();
+      return;
+    }
+  }
+  fail('The bundled government disclaimer did not render after 20 frames.');
 }

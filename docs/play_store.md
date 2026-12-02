@@ -93,8 +93,8 @@ first-time acquisitions from Play Console before publishing. Download growth
 requires a later comparison over a defined period with seasonality considered.
 
 Submit listing changes in Play Console. The production Fastlane lane uploads
-the app bundle and skips listing metadata, images, and screenshots. Full
-description, screenshots, feature graphic, app icon, content rating, privacy
+the app bundle and skips listing metadata, images, and screenshots. Screenshots,
+feature graphic, app icon, content rating, privacy
 policy URL, and target audience are maintained in Console. The app icon is
 included in the app as `@mipmap/launcher_icon`.
 
@@ -103,3 +103,40 @@ included in the app as `@mipmap/launcher_icon`.
 - Run `flutter analyze` and `flutter test`.
 - Check the release guards with `bash test/check-release-test.sh` and `bundle exec ruby test/production-lane-test.rb`. The Fastlane test uses temporary Git repositories and replaces signing and upload actions.
 - Install and test a release build locally: `flutter run --release` or install the AAB on a device via internal testing.
+
+## Government attribution and full-description checks
+
+`assets/government_sources.json` is the bundled source of truth for the exact
+independence disclaimer and official dataset links rendered in About. Keep it
+registered in `pubspec.yaml`. Preserve the JSON shape (`disclaimer`, `sources`,
+with `label` and `url` for each source). The Serbian full listing is tracked at
+`aso/sr-full-description.txt`: put the exact disclaimer in its first paragraph
+with the disclaimer sentence on its own line, and each source URL on its own
+line, with the government publisher identified.
+
+From a standalone app clone, `flutter analyze --no-pub` and `flutter test --no-pub`
+verify the code, bundled asset and reachable About UI offline after `flutter pub get`.
+Run `flutter test --no-pub test/government_disclosure_test.dart` for the focused
+reachable-UI check; expected official source URLs are pinned independently of
+the asset. These checks need neither the companion checkout nor live source requests.
+Android's `checkGovernmentDisclosure` Gradle task runs the listing and focused
+reachable-UI tests before `preBuild`. It applies to debug, profile, and release
+builds (APK and app bundle). These checks run offline after dependencies and the
+Flutter/Android toolchains are installed; source availability and Play readback
+are separate checks. A standalone clone needs no companion checkout to build.
+
+For the shared source/listing checker, use the companion website checkout:
+
+```sh
+./scripts/aso check udahni --app-dir /path/to/reviewed/app --locale sr --base REF --fields full_description
+./scripts/aso check-sources udahni --app-dir /path/to/reviewed/app
+./scripts/aso verify-live udahni --app-dir /path/to/reviewed/app --locale sr --country RS --fields full_description
+```
+
+Record the app commit before editing and use it for `REF`. Run the draft check
+and `check-sources` before marking a source/disclaimer draft ready. Review the
+exact copy and verify that each official dataset matches the app's actual data.
+Publication is a separate action requiring an explicit publication request;
+passing offline checks does not publish a listing or confirm the live store.
+After authorized publication, the full-description live check must confirm the
+reviewed copy. Pending review or unavailable readback stays unverified.

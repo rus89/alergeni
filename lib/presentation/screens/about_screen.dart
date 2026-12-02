@@ -12,6 +12,7 @@ import 'package:udahni/core/helpers/allergen_type_helper.dart';
 import 'package:udahni/core/helpers/severity_helper.dart';
 import 'package:udahni/core/services/onboarding_service.dart';
 import 'package:udahni/data/models/allergen.dart';
+import 'package:udahni/data/government_sources.dart';
 import 'package:udahni/presentation/viewmodels/home_view_model.dart';
 import 'package:udahni/presentation/widgets/error_state.dart';
 import 'package:udahni/presentation/widgets/external_link_tile.dart';
@@ -27,11 +28,15 @@ class AboutScreen extends StatefulWidget {
 //--------------------------------------------------------------------------
 class _AboutScreenState extends State<AboutScreen> {
   String? _version;
+  GovernmentSources? _governmentSources;
 
   @override
   void initState() {
     super.initState();
     _loadVersion();
+    GovernmentSources.load().then((sources) {
+      if (mounted) setState(() => _governmentSources = sources);
+    });
   }
 
   Future<void> _loadVersion() async {
@@ -117,6 +122,13 @@ class _AboutScreenState extends State<AboutScreen> {
 
                 const SizedBox(height: 4),
                 const Text('Serbia Open Data'),
+                if (_governmentSources != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    _governmentSources!.disclaimer,
+                    textAlign: TextAlign.center,
+                  ),
+                ],
                 const SizedBox(height: 4),
                 const Text(
                   'Polen i alergeni u Srbiji',
@@ -162,10 +174,18 @@ class _AboutScreenState extends State<AboutScreen> {
                 'za zaštitu životne sredine (SEPA). '
                 'Opis izvornog skupa dostupan je na portalu data.gov.rs.',
             icon: Icons.open_in_new,
-            link: TextButton(
-              onPressed: () =>
-                  ExternalLinkTile.open(context, Uri.parse(Links.pollenSource)),
-              child: const Text('SEPA podaci o polenu'),
+            link: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final source
+                    in _governmentSources?.sources ??
+                        <({String label, String url})>[])
+                  TextButton(
+                    onPressed: () =>
+                        ExternalLinkTile.open(context, Uri.parse(source.url)),
+                    child: Text(source.label),
+                  ),
+              ],
             ),
           ),
           const SizedBox(height: 24),

@@ -8,6 +8,25 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val checkGovernmentDisclosure by tasks.registering(Exec::class) {
+    group = "verification"
+    description = "Verify the Serbian Play listing and the reachable in-app disclaimer."
+    workingDir(rootProject.projectDir.parentFile)
+    val properties = Properties().apply {
+        rootProject.file("local.properties").inputStream().use { load(it) }
+    }
+    val windows = System.getProperty("os.name").startsWith("Windows", ignoreCase = true)
+    val flutterBin = File(properties.getProperty("flutter.sdk"), if (windows) "bin/flutter.bat" else "bin/flutter")
+    commandLine(
+        flutterBin.absolutePath, "test", "--no-pub", "--reporter", "expanded",
+        "test/android_listing_disclosure_test.dart", "test/government_disclosure_test.dart",
+    )
+}
+
+tasks.named("preBuild") {
+    dependsOn(checkGovernmentDisclosure)
+}
+
 val keystorePropertiesFile = rootProject.file("key.properties")
 val keystoreProperties = Properties()
 if (keystorePropertiesFile.exists()) {
