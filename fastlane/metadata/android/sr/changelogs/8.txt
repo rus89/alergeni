@@ -1,0 +1,3 @@
+Na početnom ekranu možete pratiti omiljene alergene za izabranu stanicu. Sačuvana merenja ostaju dostupna kada stanica ne može da se učita.
+Stanice možete pronaći pretragom na mapi ili u listi.
+Aplikacija ima novu ikonu. Vodič možete ponovo otvoriti u odeljku „O aplikaciji”, gde se nalazi i zvanični izvor podataka.
