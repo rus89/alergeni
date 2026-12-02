@@ -3,8 +3,9 @@
   "version": "1.1.2",
   "description": "Tools for app store optimization on iTunes and Google Play",
   "main": "index.js",
+  "engines": { "node": ">=22.12.0" },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test test/*.test.js"
   },
   "author": "Facundo Olano",
   "license": "ISC",
@@ -14,7 +15,7 @@
   },
   "dependencies": {
     "app-store-scraper": "^0.16.3",
-    "google-play-scraper": "^8.0.2",
+    "google-play-scraper": "10.1.4",
     "nlcst-to-string": "^1.1.0",
     "promise-log": "^0.1.0",
     "ramda": "^0.21.0",

@@ -294,3 +294,16 @@ verify Gradle wiring in a clean checkout.
 - New `.github/workflows/release.yml` runs Flutter checks and the compliance guard on `v*` tags.
 - DSH project skills: `.dsh/skills/play-listing` and `.dsh/skills/release-production`.
 - Known guard finding: `FLUTTER-PRIVACY-MANIFEST-MISSING` (iOS-only) blocks release tags until an app-level PrivacyInfo.xcprivacy lands or the job is relaxed.
+
+## 2026-12-02 — Verify the release tools without publishing
+
+The listing lane selects an active production version because Fastlane 2.242
+resolves a release even for metadata-only edits. It skips bundles and release
+notes. The offline lane test exercises Supply with a fake Play client.
+Screenshot sync mirrors the flat or profiled phone set and both tablet profiles.
+The release-tag guard now checks Git-visible sources and fails on blocked
+findings. Runner includes an app-level privacy manifest for required-reason APIs.
+
+The optional visibility scorer passes the package ID as a string and uses
+Google Play scraper 10.1.4. Google Play can return an explicit null autocomplete
+list for an unmatched prefix, which is equivalent to zero suggestions.

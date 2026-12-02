@@ -1,6 +1,7 @@
 ---
 name: play-listing
-description: Use for Serbian Google Play listing work on Udahni: title, short description, full description, government attribution, store metadata sync, or Play Console verification. Covers the companion aso checker commands, the fastlane listing lane, and the required before/after verification steps.
+description: >-
+  Use for Serbian Google Play listing work on Udahni: title, short description, full description, government attribution, store metadata sync, or Play Console verification. Covers the companion aso checker commands, the fastlane listing lane, and the required before/after verification steps.
 ---
 
 # Play listing for Udahni
@@ -16,7 +17,8 @@ description: Use for Serbian Google Play listing work on Udahni: title, short de
   and `./scripts/aso check-sources udahni --app-dir <abs app path>`.
 - Offline checks in this repo: `flutter test --no-pub test/government_disclosure_test.dart`;
   Android's `checkGovernmentDisclosure` runs before every debug/profile/release build.
-- Publish with fastlane: `ASO_TOOL=<companion scripts/aso> bundle exec fastlane android listing`.
+- For an authorized upload, export `ASO_TOOL` as the absolute path to the companion checkout’s
+  `scripts/aso` and run `bundle exec fastlane android listing`.
   The production lane runs the same checks and uploads the listing with the AAB.
 - After authorized publication only:
   `./scripts/aso verify-live udahni --app-dir <abs app path> --locale sr --country RS --fields <fields>`.

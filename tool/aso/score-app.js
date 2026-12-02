@@ -11,7 +11,7 @@ if (!appId) {
 
 const aso = require('./index.js')
 const gplay = aso('gplay', { country })
-gplay.visibility({ appId }).then((score) => {
+gplay.visibility(appId).then((score) => {
   console.log(JSON.stringify(score, null, 2))
 }).catch((err) => {
   console.error(err.message)

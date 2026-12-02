@@ -1,9 +1,10 @@
 'use strict';
 
 // FIXME don't force memoization
-const gplay = require('google-play-scraper').memoized();
+const gplay = require('google-play-scraper').default.memoized();
 const R = require('ramda');
 const calc = require('../calc');
+const normalizeEmptySuggestions = require('./normalize-suggestions');
 const debug = require('debug')('aso');
 
 /*
@@ -26,6 +27,10 @@ function buildStore (defaults) {
     return gplay[method](mergedOpts);
   };
 
+  const suggest = (opts) => wrapped('suggest')(Object.assign({
+    requestOptions: { hooks: { afterResponse: [normalizeEmptySuggestions] } }
+  }, opts));
+
   function getSuggestLength (keyword, length) {
     length = length || 1;
     if (length > Math.min(keyword.length, MAX_KEYWORD_LENGTH)) {
@@ -36,7 +41,7 @@ function buildStore (defaults) {
     }
 
     const prefix = keyword.slice(0, length);
-    return wrapped('suggest')({term: prefix})
+    return suggest({term: prefix})
       .then(function (suggestions) {
         const index = suggestions.indexOf(keyword);
         if (index === -1) {
@@ -54,7 +59,7 @@ function buildStore (defaults) {
     search: wrapped('search'),
     app: wrapped('app'),
     similar: wrapped('similar'),
-    suggest: wrapped('suggest'),
+    suggest,
 
     getInstallsScore: function (apps) {
       const avg = R.sum(R.pluck('minInstalls', apps)) / apps.length;

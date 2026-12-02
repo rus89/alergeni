@@ -50,6 +50,8 @@ platform :android do
       track: "production",
       release_status: "completed",
       skip_upload_apk: true,
+      skip_upload_aab: false,
+      skip_upload_changelogs: false,
       skip_upload_metadata: false,
       skip_upload_images: false,
       skip_upload_screenshots: false,
@@ -59,13 +61,24 @@ platform :android do
 
   desc "Upload only the Serbian store listing (metadata, images, screenshots) to Production"
   lane :listing do
+    if ENV.key?("SUPPLY_TRACK_PROMOTE_TO")
+      UI.user_error!("Unset SUPPLY_TRACK_PROMOTE_TO before a metadata-only listing upload.")
+    end
     check_listing!(aso_app, project_root)
+
+    # Supply 2.242 resolves a release even when changelog uploads are disabled.
+    # Select one explicitly so multiple active releases do not block listing updates.
+    version_code = google_play_track_version_codes(package_name: package_name, track: "production").max
+    UI.user_error!("No active production release found for the listing upload.") unless version_code
 
     upload_to_play_store(
       package_name: package_name,
       metadata_path: File.join(project_root, "fastlane/metadata/android"),
       track: "production",
+      version_code: version_code,
       skip_upload_apk: true,
+      skip_upload_aab: true,
+      skip_upload_changelogs: true,
       skip_upload_metadata: false,
       skip_upload_images: false,
       skip_upload_screenshots: false

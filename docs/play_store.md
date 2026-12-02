@@ -102,12 +102,12 @@ requires a later comparison over a defined period with seasonality considered.
 
 Submit listing changes in Play Console, or publish them from the CLI. The
 production Fastlane lane uploads the app bundle together with the Serbian
-listing metadata, icon, and the store screenshots that
+listing metadata, available store artwork, and the screenshots that
 `scripts/sync-play-metadata.sh` synced from `aso/` and
 `assets/screenshots/store/`. Both upload lanes are gated on the companion
 checker, so export `ASO_TOOL` to the companion `serbia-open-data-website`
 checkout's `scripts/aso` before running them; the metadata-only `listing`
-lane uploads the listing without an AAB. Feature graphic, content rating,
+lane selects an active production version and uploads listing text and images. It skips bundles and release notes. Feature graphic, content rating,
 privacy policy URL, and target audience are maintained in Console. The app
 icon is included in the app as `@mipmap/launcher_icon`.
 
@@ -122,8 +122,14 @@ icon is included in the app as `@mipmap/launcher_icon`.
 Pushing a `v*` tag runs `.github/workflows/release.yml`: Flutter analyze, the
 full test suite (which includes the government disclosure test), and the App
 Store Compliance Guard vendored at `tool/compliance/`. A BLOCKED verdict fails
-the run — fix the findings (or override deliberately with
-`APP_STORE_GUARD_OK=1`) before submitting. `tool/aso/` holds the vendored
+the run. Fix critical findings before submitting. Run
+`python3 test/compliance-guard-test.py` after changing the wrapper. The guard
+scans current tracked source and nonignored new files, including local edits;
+it excludes generated output, vendored tools and signing inputs. A passing
+static scan does not certify App Store privacy labels; see
+`tool/compliance/README.md` for the manifest review scope.
+
+`tool/aso/` holds the vendored
 `facundoolano/aso` library for optional visibility scoring via
 `scripts/aso-score.sh` (network tool, not in CI).
 
