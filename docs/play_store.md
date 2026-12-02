@@ -43,6 +43,8 @@ cannot run.
 
 This runs `flutter build appbundle --release --obfuscate --split-debug-info=build/debug-info/` and writes `build/app/outputs/bundle/release/app-release.aab`. Keep `build/debug-info/` locally for crash symbolication (gitignored under `/build/`).
 
+Run `./scripts/check-android.sh` to verify the disclosure task and upload-signing guard locally. It uses Flutter, the Android SDK, Git, and `jq` to run Gradle prebuild checks in a temporary copy of your current files without upload signing credentials.
+
 ## Publish from the CLI
 
 Use a supported Ruby and install the locked dependencies. With Homebrew Ruby 3.4, run from the project root:

@@ -277,3 +277,9 @@ so debug and profile builds can run on checkouts without the upload keystore.
 The shared Bash safety hook checks force flags anywhere in a push and checks
 the destination of each forced `+` refspec. Keep lease-only pushes allowed.
 Run `scripts/test-hooks.sh` to verify command strings without executing pushes.
+
+## 2026-12-02 — Check Android prebuild gates locally
+
+`scripts/check-android.sh` uses a temporary copy of current working files for
+the debug disclosure check and an expected release rejection without signing
+inputs. The copy preserves local signing configuration and build artifacts.
