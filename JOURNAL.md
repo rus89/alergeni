@@ -264,3 +264,10 @@ The repository registers the SDK’s Dart MCP server for supported agents so a
 trusted clone can use live Flutter inspection. The Explorer pilot attached to
 a running Android debug app and the server returned the visible widget tree
 and a controlled Flutter runtime error.
+
+## 2026-12-02 — Require upload signing for Android release builds
+
+Gradle checks the keystore file, alias, and passwords in `preReleaseBuild`.
+Missing signing configuration previously selected the debug key, which could
+produce a bundle that Google Play rejects. Keep the check on the release task
+so debug and profile builds can run on checkouts without the upload keystore.

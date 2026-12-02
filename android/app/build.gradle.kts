@@ -1,5 +1,4 @@
 import java.util.Properties
-import java.io.FileInputStream
 
 plugins {
     id("com.android.application")
@@ -29,12 +28,44 @@ tasks.named("preBuild") {
 
 val keystorePropertiesFile = rootProject.file("key.properties")
 val keystoreProperties = Properties()
-if (keystorePropertiesFile.exists()) {
-    keystoreProperties.load(FileInputStream(keystorePropertiesFile))
+if (keystorePropertiesFile.isFile) {
+    keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
 }
-val hasReleaseKeystore = keystorePropertiesFile.exists() &&
-    keystoreProperties.getProperty("storeFile") != null &&
-    keystoreProperties.getProperty("keyAlias") != null
+
+val releaseKeystore = keystoreProperties.getProperty("storeFile")
+    ?.takeUnless { it.isBlank() }
+    ?.let { file(it) }
+val releaseKeyAlias = keystoreProperties.getProperty("keyAlias")
+val releaseStorePassword = System.getenv("RELEASE_STORE_PASSWORD")
+    ?: keystoreProperties.getProperty("storePassword")
+val releaseKeyPassword = System.getenv("RELEASE_KEY_PASSWORD")
+    ?: keystoreProperties.getProperty("keyPassword")
+val missingReleaseSigningInputs = listOfNotNull(
+    "storeFile".takeIf { releaseKeystore == null },
+    "keyAlias".takeIf { releaseKeyAlias.isNullOrBlank() },
+    "RELEASE_STORE_PASSWORD (or storePassword)".takeIf { releaseStorePassword.isNullOrBlank() },
+    "RELEASE_KEY_PASSWORD (or keyPassword)".takeIf { releaseKeyPassword.isNullOrBlank() },
+)
+
+val checkReleaseUploadSigning by tasks.registering {
+    doLast {
+        if (missingReleaseSigningInputs.isNotEmpty()) {
+            throw GradleException(
+                "Release upload signing is missing ${missingReleaseSigningInputs.joinToString()}. " +
+                    "Configure android/key.properties and run ./scripts/build-release.sh."
+            )
+        }
+        if (releaseKeystore?.isFile != true) {
+            throw GradleException("Release upload keystore not found. Check storeFile in android/key.properties.")
+        }
+    }
+}
+
+tasks.configureEach {
+    if (name == "preReleaseBuild") {
+        dependsOn(checkReleaseUploadSigning)
+    }
+}
 
 android {
     namespace = "com.serbiaOpenData.udahni"
@@ -63,26 +94,18 @@ android {
         versionName = flutter.versionName
     }
 
-    if (hasReleaseKeystore) {
-        signingConfigs {
-            create("release") {
-                keyAlias = keystoreProperties.getProperty("keyAlias")
-                keyPassword = System.getenv("RELEASE_KEY_PASSWORD")
-                    ?: keystoreProperties.getProperty("keyPassword")
-                storeFile = keystoreProperties.getProperty("storeFile")?.let { file(it) }
-                storePassword = System.getenv("RELEASE_STORE_PASSWORD")
-                    ?: keystoreProperties.getProperty("storePassword")
-            }
+    signingConfigs {
+        create("release") {
+            keyAlias = releaseKeyAlias
+            keyPassword = releaseKeyPassword
+            storeFile = releaseKeystore
+            storePassword = releaseStorePassword
         }
     }
 
     buildTypes {
         release {
-            signingConfig = if (hasReleaseKeystore) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
-            }
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 }

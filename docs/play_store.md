@@ -24,6 +24,7 @@ release_commit=$(git rev-parse --verify 'HEAD^{commit}') &&
   security add-generic-password -a "$USER" -s "udahni-upload-keystore" -w <password> -U
   ```
 - `build.gradle.kts` reads `RELEASE_STORE_PASSWORD` and `RELEASE_KEY_PASSWORD` from the environment first, falling back to `key.properties` values if set. `scripts/build-release.sh` is the supported entry point — it pulls the password from Keychain and exports those env vars.
+- Android release builds require a keystore file, key alias, and both passwords. Debug and profile builds can run without the upload keystore.
 - Create an upload keystore if needed: [Flutter signing docs](https://docs.flutter.dev/deployment/android#signing-the-app).
 - App is enrolled in Google Play App Signing — if the upload key is ever compromised, request a reset via Play Console.
 
