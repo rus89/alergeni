@@ -17,7 +17,7 @@ description: Use when preparing or running a Udahni Play release: version bump, 
 4. `bundle exec fastlane android production_status` follows the release through
    Play review and rollout.
 5. CI on `v*` tags runs flutter analyze, flutter test, and the App Store
-   Compliance Guard (`tool/compliance/app-store-compliance-guard.sh`). Fix a
+   Compliance Guard (`scripts/run-compliance-guard.sh`). Fix a
    BLOCKED verdict before the store submission; `APP_STORE_GUARD_OK=1` is a
    deliberate local override only.
 6. `docs/play_store.md` holds the full checklist (signing, Keychain, build, upload).
