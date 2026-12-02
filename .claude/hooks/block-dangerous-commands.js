@@ -24,6 +24,72 @@ const path = require('path');
 
 const SAFETY_LEVEL = 'high';
 
+const PUSH_OPTIONS_WITH_VALUE = new Set([
+  '--repo', '--receive-pack', '--exec', '--push-option', '--recurse-submodules',
+]);
+
+function hasForcedPush(cmd, protectedOnly) {
+  // Recognize literal shell words, comments, redirects and command separators.
+  const tokens = cmd.match(/#[^\n]*|(?:\d*|&)(?:>>|>\||>&|>|<<<|<<-|<<|<&|<>|<)|[;&|()\n]+|(?:'[^']*'|"(?:\\[\s\S]|[^"\\])*"|\\[\s\S]|[^\s'"\\;&|()<>])+/g) ?? [];
+  let words = [];
+  for (let index = 0; index < tokens.length; index++) {
+    const token = tokens[index];
+    if (token.startsWith('#')) continue;
+    if (/^(?:\d*|&)[<>]/.test(token)) {
+      index++;
+      continue;
+    }
+    if (/^[;&|()\n]/.test(token)) {
+      if (isForcedPush(words, protectedOnly)) return true;
+      words = [];
+      continue;
+    }
+    const word = token.replace(/'([^']*)'|"((?:\\[\s\S]|[^"\\])*)"|\\([\s\S])/g,
+      (_match, singleQuoted, doubleQuoted, escaped) => singleQuoted ?? doubleQuoted ?? (escaped === '\n' ? '' : escaped));
+    if (word !== '') words.push(word);
+  }
+  return isForcedPush(words, protectedOnly);
+}
+
+function isForcedPush(words, protectedOnly) {
+  const push = words.findIndex((word, index) => /(?:^|\/)git$/.test(word) && words[index + 1] === 'push');
+  if (push === -1) {
+    const shell = words.findIndex((word, index) => /(?:^|\/)(?:bash|sh|zsh)$/.test(word) && /^-[a-z]*c[a-z]*$/.test(words[index + 1] ?? ''));
+    return shell !== -1 && hasForcedPush(words[shell + 2] ?? '', protectedOnly);
+  }
+
+  let remoteSeen = false;
+  let parseOptions = true;
+  let force = false;
+  const refspecs = [];
+  for (let index = push + 2; index < words.length; index++) {
+    const arg = words[index];
+    if (parseOptions && arg === '--') {
+      parseOptions = false;
+      continue;
+    }
+    if (parseOptions && arg.startsWith('-')) {
+      // Short flags can be grouped, with an attached or separate value after -o.
+      const shortFlags = arg.match(/^-([vdnqu46f]*)(o|$)/);
+      if (arg === '--force' || shortFlags?.[1].includes('f')) force = true;
+      if (arg === '--no-force') force = false;
+      if (arg === '--repo' || arg.startsWith('--repo=')) remoteSeen = true;
+      if (PUSH_OPTIONS_WITH_VALUE.has(arg) || (shortFlags?.[2] === 'o' && shortFlags[0] === arg)) index++;
+      continue;
+    }
+    if (remoteSeen) refspecs.push(arg);
+    remoteSeen = true;
+  }
+
+  if (!protectedOnly && force) return true;
+  return refspecs.some((refspec) => {
+    if (!force && !refspec.startsWith('+')) return false;
+    const ref = refspec.replace(/^\+/, '');
+    const destination = ref.slice(ref.lastIndexOf(':') + 1);
+    return !protectedOnly || /^(?:refs\/heads\/)?(?:main|master)$/.test(destination);
+  });
+}
+
 const PATTERNS = [
   // CRITICAL - Catastrophic, unrecoverable
   { level: 'critical', id: 'rm-home',          regex: /\brm\s+(-.+\s+)*["']?~\/?["']?(\s|$|[;&|])/,                        reason: 'rm targeting home directory' },
@@ -38,7 +104,7 @@ const PATTERNS = [
 
   // HIGH - Significant risk, data loss, security
   { level: 'high', id: 'curl-pipe-sh',   regex: /\b(curl|wget)\b.+\|\s*(ba)?sh\b/,                                        reason: 'piping URL to shell (RCE risk)' },
-  { level: 'high', id: 'git-force-main', regex: /\bgit\s+push\b(?!.+--force-with-lease).+(--force|-f)\b.+\b(main|master)\b/, reason: 'force push to main/master' },
+  { level: 'high', id: 'git-force-main', matches: (cmd) => hasForcedPush(cmd, true), reason: 'force push to main/master' },
   { level: 'high', id: 'git-reset-hard', regex: /\bgit\s+reset\s+--hard/,                                                 reason: 'git reset --hard loses uncommitted work' },
   { level: 'high', id: 'git-clean-f',    regex: /\bgit\s+clean\s+(-\w*f|-f)/,                                             reason: 'git clean -f deletes untracked files' },
   { level: 'high', id: 'chmod-777',      regex: /\bchmod\b.+\b777\b/,                                                     reason: 'chmod 777 is a security risk' },
@@ -50,7 +116,7 @@ const PATTERNS = [
   { level: 'high', id: 'rm-ssh',         regex: /\brm\b.+\.ssh\/(id_|authorized_keys|known_hosts)/,                       reason: 'deleting SSH keys' },
 
   // STRICT - Cautionary, context-dependent
-  { level: 'strict', id: 'git-force-any',    regex: /\bgit\s+push\b(?!.+--force-with-lease).+(--force|-f)\b/,              reason: 'force push (use --force-with-lease)' },
+  { level: 'strict', id: 'git-force-any',    matches: (cmd) => hasForcedPush(cmd, false), reason: 'force push (use --force-with-lease)' },
   { level: 'strict', id: 'git-checkout-dot', regex: /\bgit\s+checkout\s+\./,                                               reason: 'git checkout . discards changes' },
   { level: 'strict', id: 'sudo-rm',          regex: /\bsudo\s+rm\b/,                                                       reason: 'sudo rm has elevated privileges' },
   { level: 'strict', id: 'docker-prune',     regex: /\bdocker\s+(system|image)\s+prune/,                                   reason: 'docker prune removes images' },
@@ -72,7 +138,7 @@ function log(data) {
 function checkCommand(cmd, safetyLevel = SAFETY_LEVEL) {
   const threshold = LEVELS[safetyLevel] || 2;
   for (const p of PATTERNS) {
-    if (LEVELS[p.level] <= threshold && p.regex.test(cmd)) {
+    if (LEVELS[p.level] <= threshold && (p.matches ? p.matches(cmd) : p.regex.test(cmd))) {
       return { blocked: true, pattern: p };
     }
   }

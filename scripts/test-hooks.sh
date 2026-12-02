@@ -1,22 +1,66 @@
 #!/usr/bin/env bash
-# ABOUTME: Smoke-tests the staged-file Flutter pre-commit hook in an isolated linked worktree.
-# ABOUTME: Uses spy Dart and Flutter commands; it never invokes the SDK or changes the checkout.
+# ABOUTME: Tests command safety, staged-file Flutter checks, and post-edit dispatch.
+# ABOUTME: Uses isolated Git fixtures and spy SDK commands without changing the checkout.
 set -euo pipefail
 
 project=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 hook="$project/.githooks/pre-commit"
 settings="$project/.claude/settings.json"
 post_edit="$project/.claude/hooks/after-dart-edit.js"
+command_guard="$project/.claude/hooks/block-dangerous-commands.js"
 [[ -x "$hook" ]] || { echo "Missing executable hook: $hook" >&2; exit 1; }
 [[ -f "$settings" ]] || { echo "Missing project settings: $settings" >&2; exit 1; }
 [[ -f "$post_edit" ]] || { echo "Missing post-edit hook: $post_edit" >&2; exit 1; }
-node - "$settings" <<'NODE'
+node - "$settings" "$command_guard" <<'NODE'
+const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const { checkCommand } = require(process.argv[3]);
 const settings = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 const registered = (settings.hooks || {}).UserPromptSubmit;
 if (registered && (!Array.isArray(registered) || registered.length > 0)) {
   throw new Error('Project settings must not register UserPromptSubmit hooks');
 }
+
+const push = ['git', 'push'].join(' ');
+for (const args of [
+  '--force origin main',
+  'origin main --force',
+  'origin main -f',
+  'origin main -qf',
+  'origin +main',
+  'origin "+HEAD:refs/heads/master"',
+  'origin topic:main --force',
+  '--repo=origin main --force',
+  'origin main --force>push.log',
+  'origin main --force-with-lease --force',
+  `origin main --force && ${push} origin topic --force-with-lease`,
+]) {
+  assert.equal(checkCommand(`${push} ${args}`).pattern?.id, 'git-force-main', args);
+}
+
+for (const args of [
+  'origin main',
+  'origin main --force-with-lease',
+  'origin main --force-if-includes',
+  'origin main # --force',
+  'origin main --force --no-force',
+  'origin main -oforce-option',
+  '--force origin main:topic',
+  '--force origin refs/tags/main',
+  '--force main topic',
+  '--force origin topic --push-option main',
+  '--force origin topic > main',
+  'origin +topic main',
+  `--force origin topic && ${push} origin main`,
+]) {
+  assert.equal(checkCommand(`${push} ${args}`).blocked, false, args);
+}
+
+assert.equal(checkCommand(`${push} origin topic -f`, 'strict').pattern?.id, 'git-force-any');
+assert.equal(checkCommand(`${push} origin +topic`, 'strict').pattern?.id, 'git-force-any');
+assert.equal(checkCommand(`bash -c '${push} origin main --force'`).pattern?.id, 'git-force-main');
+assert.equal(checkCommand(`${push} origin main --force-with-lease`, 'strict').blocked, false);
+assert.equal(checkCommand(`${push} origin main --force`, 'critical').blocked, false);
 NODE
 
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/flutter hook regression.XXXXXX")

@@ -271,3 +271,9 @@ Gradle checks the keystore file, alias, and passwords in `preReleaseBuild`.
 Missing signing configuration previously selected the debug key, which could
 produce a bundle that Google Play rejects. Keep the check on the release task
 so debug and profile builds can run on checkouts without the upload keystore.
+
+## 2026-12-02 — Match force pushes by destination
+
+The shared Bash safety hook checks force flags anywhere in a push and checks
+the destination of each forced `+` refspec. Keep lease-only pushes allowed.
+Run `scripts/test-hooks.sh` to verify command strings without executing pushes.
