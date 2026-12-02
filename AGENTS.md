@@ -14,6 +14,10 @@ From the app root, run `flutter pub get` and enable the tracked hook once per cl
 
 Every commit checks staged Dart formatting without changing the index or working files, then runs `flutter analyze --no-pub` and `flutter test --no-pub` on the working tree. Run `flutter pub get` again after dependency changes. Claude’s project hooks use Node.js and jq. They check Git hook setup at startup, format edited Dart files, and run an individual matching unit or widget test when present. Submitting a prompt starts no Flutter commands. Keep machine-specific Claude hooks and permissions in `.claude/settings.local.json`. Run `./scripts/test-hooks.sh` when changing hook behavior.
 
+## Dart and Flutter MCP
+
+Use the project’s `dart` MCP server in a trusted checkout. Put the Dart executable from your Flutter SDK on the agent’s PATH and open a new agent session after checkout. To inspect a running debug app, use `flutter --print-dtd run -d <device-id>` or `flutter --print-dtd attach -d <device-id> --app-id <package-id>`. Connect MCP to the Dart Tooling Daemon URI printed by Flutter. Use the MCP tools for live widget trees and runtime errors.
+
 ## Agent skills
 
 - After each app change, follow [Android emulator review](.agents/skills/android-emulator-review/SKILL.md) to rebuild, open the changed screen on a visible emulator, verify it is in the foreground and leave it running for Milan. Use a separate emulator per changed app when available.
