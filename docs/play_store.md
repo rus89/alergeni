@@ -35,6 +35,11 @@ From project root:
 ./scripts/build-release.sh
 ```
 
+The signed build runs a Git branch audit before reading signing credentials. It
+reports merged and inactive branches using local history and needs Python 3.9+
+for the audit. Build and upload can continue if the audit reports a finding or
+cannot run.
+
 This runs `flutter build appbundle --release --obfuscate --split-debug-info=build/debug-info/` and writes `build/app/outputs/bundle/release/app-release.aab`. Keep `build/debug-info/` locally for crash symbolication (gitignored under `/build/`).
 
 ## Publish from the CLI

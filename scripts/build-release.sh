@@ -4,6 +4,11 @@
 
 set -euo pipefail
 
+cd "$(dirname "$0")/.."
+if ! ./scripts/git-branch-audit; then
+  printf 'Warning: Git branch audit could not run.\n' >&2
+fi
+
 KEYCHAIN_SERVICE="udahni-upload-keystore"
 
 if ! PW=$(security find-generic-password -a "$USER" -s "$KEYCHAIN_SERVICE" -w 2>/dev/null); then
