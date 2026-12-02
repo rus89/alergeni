@@ -1,13 +1,34 @@
 # ABOUTME: Builds and submits Udahni's signed Android release to Google Play.
+# ABOUTME: Validates the Serbian listing with the companion aso checker and uploads it with the release.
 # ABOUTME: Reads Production release status through the Play Developer API.
 
 default_platform(:android)
 
 project_root = File.expand_path("..", __dir__)
 package_name = "com.serbiaOpenData.udahni"
+aso_app = "udahni"
+
+def ensure_aso_tool!
+  tool = ENV["ASO_TOOL"].to_s
+  if tool.empty?
+    UI.user_error!("Set ASO_TOOL to the companion serbia-open-data-website checkout's scripts/aso before uploading the listing.")
+  end
+  UI.user_error!("ASO_TOOL does not point to a file: #{tool}") unless File.file?(tool)
+end
+
+def check_listing!(aso_app, project_root)
+  ensure_aso_tool!
+  tool = ENV["ASO_TOOL"].to_s
+  listing_check = [tool, "check", aso_app, "--app-dir", project_root, "--locale", "sr",
+                   "--fields", "title", "short_description", "full_description"]
+  sh(*listing_check, chdir: project_root)
+  sources_check = [tool, "check-sources", aso_app, "--app-dir", project_root]
+  sh(*sources_check, chdir: project_root)
+  sh("./scripts/sync-play-metadata.sh", chdir: project_root)
+end
 
 platform :android do
-  desc "Build and submit the signed Android bundle to Production"
+  desc "Build and submit the signed Android bundle with the Serbian listing to Production"
   lane :production do |options|
     version = options[:version].to_s
     UI.user_error!("Pass the release version, for example version:1.2.3+8.") if version.empty?
@@ -20,6 +41,8 @@ platform :android do
     sh("./scripts/build-release.sh", chdir: project_root)
     sh(*verification, chdir: project_root)
 
+    check_listing!(aso_app, project_root)
+
     upload_to_play_store(
       package_name: package_name,
       aab: File.join(project_root, "build/app/outputs/bundle/release/app-release.aab"),
@@ -27,10 +50,25 @@ platform :android do
       track: "production",
       release_status: "completed",
       skip_upload_apk: true,
-      skip_upload_metadata: true,
-      skip_upload_images: true,
-      skip_upload_screenshots: true,
+      skip_upload_metadata: false,
+      skip_upload_images: false,
+      skip_upload_screenshots: false,
       rescue_changes_not_sent_for_review: false
+    )
+  end
+
+  desc "Upload only the Serbian store listing (metadata, images, screenshots) to Production"
+  lane :listing do
+    check_listing!(aso_app, project_root)
+
+    upload_to_play_store(
+      package_name: package_name,
+      metadata_path: File.join(project_root, "fastlane/metadata/android"),
+      track: "production",
+      skip_upload_apk: true,
+      skip_upload_metadata: false,
+      skip_upload_images: false,
+      skip_upload_screenshots: false
     )
   end
 

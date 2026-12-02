@@ -1,0 +1,22 @@
+Udahni je nezavisna aplikacija izdavača Serbia Open Data za praćenje podataka o polenima i alergenima u Srbiji.
+Ova aplikacija ne predstavlja nijedan državni organ.
+Namenjena je korisnicima koji žele brz i jasan uvid u dostupna merenja po lokaciji, kako bi lakše planirali svakodnevne aktivnosti.
+
+Šta aplikacija omogućava:
+- pregled najnovijih dostupnih dnevnih merenja uz datum merenja
+- izbor merne stanice i automatsko čuvanje poslednje izabrane lokacije
+- prikaz mernih stanica i nedeljnih sažetaka na mapi
+- jasan prikaz koncentracije polena i nivoa ozbiljnosti
+- izbor ličnih alergena i pregled njihovih vrednosti za izabranu stanicu
+
+Dostupnost i svežina merenja zavise od izvora i stanice. Ako nova merenja nisu dostupna, aplikacija može prikazati sačuvano ili starije merenje uz datum. Nedostajuće merenje ne znači da polena nema.
+
+Podaci u aplikaciji služe informisanju i ne predstavljaju medicinski savet. Za zdravstvene odluke obratite se lekaru.
+
+Udahni je razvijen sa fokusom na jednostavnost, preglednost i pouzdan pristup informacijama relevantnim za osobe osetljive na alergene.
+
+Izvor podataka
+Agencija za zaštitu životne sredine (SEPA), preko Portala otvorenih podataka Republike Srbije (data.gov.rs). Izvorni skup POLEN - API omogućava pristup podacima o koncentracijama polena, alergenima i mernim stanicama.
+
+SEPA podaci o polenu
+https://data.gov.rs/sr/datasets/polen-api/

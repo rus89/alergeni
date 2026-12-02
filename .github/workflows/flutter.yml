@@ -25,7 +25,7 @@ jobs:
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: '3.41.3'
+          flutter-version-file: .fvmrc
       - run: flutter pub get
       - run: flutter ${{ matrix.check }} --no-pub
 
@@ -39,5 +39,5 @@ jobs:
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: '3.41.3'
+          flutter-version-file: .fvmrc
       - run: ./scripts/check-android.sh

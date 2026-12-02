@@ -1,0 +1,28 @@
+# ABOUTME: Release-tag automation: Flutter checks and the App Store Compliance Guard.
+# ABOUTME: Runs only on v* tags, the moment a Play release is prepared.
+name: Release tag checks
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: release checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version-file: .fvmrc
+      - run: flutter pub get
+      - run: flutter analyze --no-pub
+      - run: flutter test --no-pub
+      - name: App Store Compliance Guard
+        run: bash tool/compliance/app-store-compliance-guard.sh .

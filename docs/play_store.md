@@ -100,17 +100,32 @@ Record the pre-change date, Serbian listing visitors by traffic source, and
 first-time acquisitions from Play Console before publishing. Download growth
 requires a later comparison over a defined period with seasonality considered.
 
-Submit listing changes in Play Console. The production Fastlane lane uploads
-the app bundle and skips listing metadata, images, and screenshots. Screenshots,
-feature graphic, app icon, content rating, privacy
-policy URL, and target audience are maintained in Console. The app icon is
-included in the app as `@mipmap/launcher_icon`.
+Submit listing changes in Play Console, or publish them from the CLI. The
+production Fastlane lane uploads the app bundle together with the Serbian
+listing metadata, icon, and the store screenshots that
+`scripts/sync-play-metadata.sh` synced from `aso/` and
+`assets/screenshots/store/`. Both upload lanes are gated on the companion
+checker, so export `ASO_TOOL` to the companion `serbia-open-data-website`
+checkout's `scripts/aso` before running them; the metadata-only `listing`
+lane uploads the listing without an AAB. Feature graphic, content rating,
+privacy policy URL, and target audience are maintained in Console. The app
+icon is included in the app as `@mipmap/launcher_icon`.
 
 ## Before uploading
 
 - Run `flutter analyze` and `flutter test`.
 - Check the release guards with `bash test/check-release-test.sh` and `bundle exec ruby test/production-lane-test.rb`. The Fastlane test uses temporary Git repositories and replaces signing and upload actions.
 - Install and test a release build locally: `flutter run --release` or install the AAB on a device via internal testing.
+
+## Release-tag automation
+
+Pushing a `v*` tag runs `.github/workflows/release.yml`: Flutter analyze, the
+full test suite (which includes the government disclosure test), and the App
+Store Compliance Guard vendored at `tool/compliance/`. A BLOCKED verdict fails
+the run — fix the findings (or override deliberately with
+`APP_STORE_GUARD_OK=1`) before submitting. `tool/aso/` holds the vendored
+`facundoolano/aso` library for optional visibility scoring via
+`scripts/aso-score.sh` (network tool, not in CI).
 
 ## Government attribution and full-description checks
 
