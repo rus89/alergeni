@@ -1,5 +1,5 @@
 # ABOUTME: Runs Flutter checks on pull requests and pushes to main.
-# ABOUTME: Reports analysis and tests as separate GitHub Actions results.
+# ABOUTME: Reports analysis, tests, and Android prebuild as separate GitHub Actions results.
 name: Flutter checks
 
 on:
@@ -28,3 +28,16 @@ jobs:
           flutter-version: '3.41.3'
       - run: flutter pub get
       - run: flutter ${{ matrix.check }} --no-pub
+
+  android:
+    name: Android prebuild
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: '3.41.3'
+      - run: ./scripts/check-android.sh

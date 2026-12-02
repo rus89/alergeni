@@ -283,3 +283,5 @@ Run `scripts/test-hooks.sh` to verify command strings without executing pushes.
 `scripts/check-android.sh` uses a temporary copy of current working files for
 the debug disclosure check and an expected release rejection without signing
 inputs. The copy preserves local signing configuration and build artifacts.
+GitHub Actions runs the same check on pull requests and pushes to `main` to
+verify Gradle wiring in a clean checkout.
